@@ -1,0 +1,11 @@
+[
+  {
+    "reporte": {
+      "fechaInvalidaRechazada": true,
+      "consultaAutenticada": true,
+      "excelDescargadoConPeriodo": true,
+      "impresionSolicitadaConPeriodo": true,
+      "overflow": false
+    }
+  }
+]

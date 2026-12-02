@@ -18,6 +18,9 @@ export interface Rows {
     tipo: Enums["agenda_event_type"];
     estado: Enums["agenda_event_status"];
     assigned_membership_id: string | null;
+    ubicacion: string | null;
+    recordatorio_minutos: number | null;
+    client_id: string | null;
     creado_por: string | null;
     created_at: string;
     updated_at: string;
@@ -363,6 +366,33 @@ export interface Rows {
     avatar_url: string | null;
     created_at: string;
     updated_at: string;
+  };
+  repository_folders: {
+    id: string;
+    firm_id: string;
+    parent_id: string | null;
+    nombre: string;
+    creado_por: string;
+    created_at: string;
+  };
+  repository_files: {
+    id: string;
+    firm_id: string;
+    folder_id: string;
+    nombre: string;
+    creado_por: string;
+    created_at: string;
+  };
+  repository_file_versions: {
+    id: string;
+    firm_id: string;
+    file_id: string;
+    storage_path: string;
+    mime_type: string;
+    extension: string;
+    tamano_bytes: number;
+    subido_por: string;
+    created_at: string;
   };
   subscription_events: {
     id: string;

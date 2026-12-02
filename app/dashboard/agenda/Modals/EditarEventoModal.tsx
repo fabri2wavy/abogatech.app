@@ -14,6 +14,7 @@ import { MiembroEquipo } from "@/domain/entities/MiembroEquipo";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { SelectField } from "@/components/ui/SelectField";
+import { useModalDialog } from '@/components/ui/useModalDialog';
 
 interface EditarEventoModalProps {
   isOpen: boolean;
@@ -50,6 +51,7 @@ export default function EditarEventoModal({
   const [expedienteId, setExpedienteId] = useState(evento.expedienteId ?? "");
   const [asignadoA, setAsignadoA] = useState(evento.asignadoA);
   const [guardando, setGuardando] = useState(false);
+  const dialogRef = useModalDialog(isOpen, onClose, { disabled: guardando });
   const [miembros, setMiembros] = useState<MiembroEquipo[]>([]);
   const [expedientes, setExpedientes] = useState<ExpedienteOption[]>([]);
   const [cargandoOpciones, setCargandoOpciones] = useState(true);
@@ -146,7 +148,8 @@ export default function EditarEventoModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 sm:p-6"
     >
       <div
-        className="relative w-full max-w-2xl bg-white rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto animate-fade-up"
+        ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="editar-evento-modal-titulo" tabIndex={-1}
+        className="relative w-full max-w-2xl bg-white rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto animate-fade-up focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -156,13 +159,15 @@ export default function EditarEventoModal({
               <CalendarDays className="w-5 h-5 text-amber-600" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-gray-900">Editar Evento</h2>
+              <h2 id="editar-evento-modal-titulo" className="text-base font-bold text-gray-900">Editar Evento</h2>
               <p className="text-xs text-gray-400">Modifica los datos del evento seleccionado</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            disabled={guardando}
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors disabled:opacity-50"
             aria-label="Cerrar modal"
           >
             <X className="w-5 h-5" />
@@ -170,12 +175,13 @@ export default function EditarEventoModal({
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="px-6 py-5 space-y-1">
-          <FormField  
-            label="Título del evento de"
+        <form noValidate onSubmit={handleSubmit} className="px-6 py-5 space-y-1">
+          <FormField
+            label="Título del evento"
             id="editar-evento-titulo"
             variant="light"
             placeholder="Ej: Audiencia inicial – Caso García"
+            maxLength={200}
             value={titulo}
             onChange={(e) => setTitulo(e.target.value)}
             required
@@ -187,6 +193,7 @@ export default function EditarEventoModal({
             as="textarea"
             variant="light"
             placeholder="Detalles relevantes del evento..."
+            maxLength={1000}
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value)}
             rows={3}

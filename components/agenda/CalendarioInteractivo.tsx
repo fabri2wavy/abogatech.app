@@ -5,6 +5,7 @@ import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
+import esLocale from "@fullcalendar/core/locales/es";
 import type { EventInput, EventClickArg, EventDropArg } from "@fullcalendar/core";
 import type { DateClickArg, EventResizeDoneArg } from "@fullcalendar/interaction";
 import {
@@ -17,10 +18,10 @@ import {
   TipoEventoAgenda,
 } from "@/domain/entities/EventoAgenda";
 import {
-  obtenerEventos,
   actualizarEvento,
   eliminarEvento,
 } from "@/infrastructure/repositories/agendaRepository";
+import { fechaInicialCalendario } from "@/domain/validation/agenda";
 import ModalEvento from "@/components/agenda/ModalEvento";
 import type { ToastData } from "@/components/agenda/ModalEvento";
 import EliminarEventoDialog from "@/app/dashboard/agenda/Modals/EliminarEventoDialog";
@@ -43,13 +44,18 @@ const COLORES_TIPO: Record<TipoEventoAgenda, string> = {
 function mapearAEventoFullCalendar(
   evento: EventoAgendaDetallado
 ): EventInput {
+  const colorEstado = evento.estado === "completado"
+    ? "var(--color-success)"
+    : evento.estado === "cancelado"
+      ? "var(--color-text-muted)"
+      : COLORES_TIPO[evento.tipoEvento] ?? "var(--color-text-secondary)";
   return {
     id: evento.id,
     title: evento.titulo,
     start: evento.fechaInicio,
     end: evento.fechaFin,
-    backgroundColor: COLORES_TIPO[evento.tipoEvento] ?? "var(--color-text-secondary)",
-    borderColor: COLORES_TIPO[evento.tipoEvento] ?? "var(--color-text-secondary)",
+    backgroundColor: colorEstado,
+    borderColor: colorEstado,
     textColor: "var(--color-text-on-dark)",
     extendedProps: {
       tipoEvento: evento.tipoEvento,
@@ -79,6 +85,7 @@ function Toast({ data, onClose }: { data: ToastData; onClose: () => void }) {
 
   return (
     <div
+      role={isSuccess ? 'status' : 'alert'}
       className={`
         fixed bottom-6 right-6 z-[100] flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-lg border
         animate-slide-in
@@ -165,12 +172,14 @@ function CalendarioSkeleton() {
 
 export interface CalendarioInteractivoProps {
   eventosIniciales: EventoAgendaDetallado[];
-  onEventosCambiaron: () => void;
+  onEventosCambiaron: () => Promise<void>;
+  onRangoCambiado: (inicio: string, fin: string) => void;
 }
 
 export default function CalendarioInteractivo({
   eventosIniciales,
   onEventosCambiaron,
+  onRangoCambiado,
 }: CalendarioInteractivoProps) {
   /* ── Estado ─────────────────────────────────────────────────── */
   const [eventos, setEventos] = useState<EventoAgendaDetallado[]>(eventosIniciales);
@@ -205,9 +214,7 @@ export default function CalendarioInteractivo({
   const refetchEventos = useCallback(async () => {
     setIsLoading(true);
     try {
-      const data = await obtenerEventos();
-      setEventos(data);
-      onEventosCambiaron();
+      await onEventosCambiaron();
     } catch {
       handleToast({
         message: "Error al recargar los eventos.",
@@ -224,14 +231,8 @@ export default function CalendarioInteractivo({
 
   /** Clic en celda vacía → Abrir modal de creación con fecha pre-inyectada */
   const handleDateClick = useCallback((info: DateClickArg) => {
-    const fechaClickeada = new Date(info.dateStr);
-    // Si la vista es dayGrid (todo el día), setear hora 09:00 por defecto
-    if (!info.dateStr.includes("T")) {
-      fechaClickeada.setHours(9, 0, 0, 0);
-    }
-
     setDatosModal({
-      fechaInicio: fechaClickeada.toISOString(),
+      fechaInicio: fechaInicialCalendario(info.date, info.allDay),
     });
     setModalModo("crear");
   }, []);
@@ -253,6 +254,9 @@ export default function CalendarioInteractivo({
         fechaInicio: eventoCompleto.fechaInicio,
         fechaFin: eventoCompleto.fechaFin,
         expedienteId: eventoCompleto.expedienteId,
+        ubicacion: eventoCompleto.ubicacion ?? null,
+        recordatorioMinutos: eventoCompleto.recordatorioMinutos ?? null,
+        clienteId: eventoCompleto.clienteId ?? null,
         asignadoA: eventoCompleto.asignadoA,
       });
       setModalModo("editar");
@@ -363,6 +367,16 @@ export default function CalendarioInteractivo({
     setDatosModal(undefined);
   }, []);
 
+  const handleSolicitarEliminar = useCallback(() => {
+    const evento = datosModal?.id ? eventos.find((item) => item.id === datosModal.id) : null;
+    if (!evento) {
+      handleToast({ message: "No se encontró el evento que quieres eliminar.", type: "error" });
+      return;
+    }
+    setEventoEliminar(evento);
+    handleCerrarModal();
+  }, [datosModal, eventos, handleToast, handleCerrarModal]);
+
   const handleGuardadoModal = useCallback(() => {
     refetchEventos();
   }, [refetchEventos]);
@@ -393,12 +407,10 @@ export default function CalendarioInteractivo({
      RENDER
      ══════════════════════════════════════════════════════════════ */
 
-  if (isLoading && eventos.length === 0) {
-    return <CalendarioSkeleton />;
-  }
 
   return (
     <>
+      {isLoading && <p role="status">Actualizando agenda…</p>}
       {/* ── Leyenda de colores ──────────────────────────────────── */}
       <div className="flex items-center gap-4 mb-4 flex-wrap">
         {(
@@ -426,19 +438,32 @@ export default function CalendarioInteractivo({
             ref={calendarRef}
             plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
             initialView="dayGridMonth"
+            datesSet={(info) => onRangoCambiado(info.start.toISOString(), info.end.toISOString())}
+            locales={[esLocale]}
             locale="es"
+            timeZone="local"
             headerToolbar={{
               left: "prev,next today",
               center: "title",
               right: "dayGridMonth,timeGridWeek,timeGridDay",
             }}
             buttonText={{
+              prev: "Anterior",
+              next: "Siguiente",
               today: "Hoy",
               month: "Mes",
               week: "Semana",
               day: "Día",
             }}
+            buttonHints={{
+              prev: "$0 anterior",
+              next: "$0 siguiente",
+              today: "Hoy",
+            }}
             events={eventosFC}
+            eventDidMount={({ el, event }) => {
+              el.setAttribute('aria-label', `${event.title}. ${event.start?.toLocaleString('es-BO') ?? ''}. ${String(event.extendedProps.estado ?? '')}`);
+            }}
             editable={true}
             selectable={true}
             dateClick={handleDateClick}
@@ -477,6 +502,7 @@ export default function CalendarioInteractivo({
         datosIniciales={datosModal}
         onGuardar={handleGuardadoModal}
         onToast={handleToast}
+        onSolicitarEliminar={eventos.find((evento) => evento.id === datosModal?.id)?.puedeEliminar ? handleSolicitarEliminar : undefined}
       />
 
       {/* ── Diálogo de eliminación ──────────────────────────────── */}

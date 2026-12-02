@@ -18,6 +18,9 @@ export interface EventoAgenda {
   estado: EstadoEventoAgenda;
   fechaInicio: string;   // ISO 8601
   fechaFin: string;      // ISO 8601
+  ubicacion?: string | null;
+  recordatorioMinutos?: number | null;
+  clienteId?: string | null;
   expedienteId: string | null;
   asignadoA: string;     // UUID → perfiles(id)
   creadoPor: string;     // UUID → perfiles(id)
@@ -25,6 +28,11 @@ export interface EventoAgenda {
 }
 
 export interface EventoAgendaDetallado extends EventoAgenda {
+  puedeEliminar?: boolean;
+  cliente?: {
+    id: string;
+    nombreCompleto: string;
+  } | null;
   expediente: {
     numeroCaso: string;
     titulo: string;

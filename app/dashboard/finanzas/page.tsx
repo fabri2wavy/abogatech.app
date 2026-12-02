@@ -14,6 +14,7 @@ import {
 import { obtenerReporteFinancieroGlobal, obtenerAlertasCuotasVencidas } from "@/infrastructure/repositories/finanzasRepository";
 import { obtenerAbogados, UsuarioPerfil, obtenerPerfilActual } from "@/infrastructure/repositories/usuarioRepository";
 import { ToastContainer, useToasts } from "@/components/ui/Toast";
+import ActividadFinanciera from "@/components/finanzas/ActividadFinanciera";
 
 /* ══════════════════════════════════════════════════════════════
    Helpers
@@ -231,8 +232,9 @@ function AlertasGlobalesPanel({ alertas }: { alertas: AlertaCuotaVencida[] }) {
                 <Link
                   href={`/dashboard/casos/${alerta.expedienteId}`}
                   className="p-1.5 rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-brand)]
-                             hover:bg-[var(--color-brand-dim)] transition-all opacity-0 group-hover:opacity-100"
+                             hover:bg-[var(--color-brand-dim)] transition-all opacity-80 group-hover:opacity-100 focus-visible:opacity-100"
                   title="Ver expediente"
+                  aria-label={`Ver expediente de ${alerta.tituloExpediente}`}
                 >
                   <ExternalLink className="w-4 h-4" />
                 </Link>
@@ -274,6 +276,7 @@ function FilterBar({
 
       <select
         id="filtro-abogado-global"
+        aria-label="Filtrar finanzas por abogado"
         value={filtroAbogado}
         onChange={(e) => onAbogadoChange(e.target.value)}
         className="px-4 py-2.5 text-sm rounded-lg border border-[var(--color-surface-border)]
@@ -291,6 +294,7 @@ function FilterBar({
 
       <select
         id="filtro-estado-global"
+        aria-label="Filtrar finanzas por estado"
         value={filtroEstado}
         onChange={(e) => onEstadoChange(e.target.value)}
         className="px-4 py-2.5 text-sm rounded-lg border border-[var(--color-surface-border)]
@@ -406,9 +410,10 @@ function MasterCollectionsTable({ filas }: { filas: FilaReporteFinanciero[] }) {
                     <td className="py-3 px-4 text-center">
                       <Link
                         href={`/dashboard/casos/${fila.expedienteId}`}
-                        className="p-1.5 rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-brand)]
-                                   hover:bg-[var(--color-brand-dim)] transition-all opacity-0 group-hover:opacity-100"
+                        className="inline-flex p-1.5 rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-brand)]
+                                   hover:bg-[var(--color-brand-dim)] transition-all opacity-80 group-hover:opacity-100 focus-visible:opacity-100"
                         title="Ver expediente"
+                        aria-label={`Ver expediente ${fila.numeroCaso}`}
                       >
                         <ExternalLink className="w-4 h-4" />
                       </Link>
@@ -480,7 +485,7 @@ export default function FinanzasDashboardPage() {
 
   useEffect(() => {
     if (!verificandoAcceso) {
-      cargarDatos();
+      void Promise.resolve().then(cargarDatos);
     }
   }, [cargarDatos, verificandoAcceso]);
 
@@ -555,6 +560,7 @@ export default function FinanzasDashboardPage() {
             No hay contratos de honorarios registrados aún. Crea contratos desde la pestaña Finanzas de cada expediente.
           </p>
         </div>
+        <ActividadFinanciera />
       </div>
     );
   }
@@ -574,6 +580,8 @@ export default function FinanzasDashboardPage() {
         <GlobalFinancialKPIs reporte={reporte} filasFiltradas={filasFiltradas} totalAlertasCobro={alertasCobro.length} />
 
         <AlertasGlobalesPanel alertas={alertasCobro} />
+
+        <ActividadFinanciera />
 
         <FilterBar
           abogados={abogados}

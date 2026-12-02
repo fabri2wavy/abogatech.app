@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { iniciarSesion } from "@/infrastructure/repositories/authRepository";
@@ -21,18 +22,27 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const correo = email.trim();
+    if (!correo || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+      setMensaje("Error: ingresa un correo electrónico válido.");
+      return;
+    }
+    if (!password) {
+      setMensaje("Error: ingresa tu contraseña.");
+      return;
+    }
     setLoading(true);
     setMensaje("");
 
     try {
-      const resultado = await iniciarSesion(email.trim(), password);
+      const resultado = await iniciarSesion(correo, password);
       if (!resultado.success) {
         setMensaje(`Error al iniciar sesión. ${resultado.error || "Inténtalo nuevamente."}`);
         setLoading(false);
         return;
       }
       setMensaje("Sesión iniciada. Abriendo tu espacio de trabajo…");
-      router.push("/dashboard");
+      router.push(resultado.requiereMfa ? '/mfa' : '/dashboard');
     } catch {
       setMensaje("Error de conexión. Inténtalo nuevamente en unos momentos.");
       setLoading(false);
@@ -50,7 +60,7 @@ export default function LoginPage() {
         {mensaje}
       </Alert>
 
-      <form onSubmit={handleLogin} className={styles.form}>
+      <form noValidate onSubmit={handleLogin} className={styles.form}>
         <FormField
           label="Correo electrónico"
           id="login-email"
@@ -94,6 +104,9 @@ export default function LoginPage() {
             {loading ? "Ingresando…" : "Ingresar a mi espacio"}
             {!loading && <ArrowRight size={17} />}
           </Button>
+          <Link href="/forgot-password" className="text-center text-sm font-medium text-blue-700 hover:underline">
+            ¿Olvidaste tu contraseña?
+          </Link>
         </div>
       </form>
     </AuthCard>

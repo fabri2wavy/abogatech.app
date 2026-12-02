@@ -1,0 +1,31 @@
+import { createRequire } from 'node:module';
+import { writeFile } from 'node:fs/promises';
+const require=createRequire('C:/Users/Fabricio/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
+const { chromium }=require('playwright');
+const browser=await chromium.launch({headless:false,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--remote-debugging-port=9223','--remote-debugging-address=127.0.0.1']});
+const context=await browser.newContext();
+const page=await context.newPage();
+await page.goto('http://127.0.0.1:3000/login',{waitUntil:'domcontentloaded',timeout:60000});
+console.log('Ventana local lista. Inicia sesión en esta ventana. No se registran credenciales.');
+await page.evaluate(()=>{document.title='PRUEBA QA ABOGATECH';const banner=document.createElement('div');banner.textContent='VENTANA DE PRUEBA QA - Inicia sesión aquí';banner.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#173d62;color:white;padding:14px;text-align:center;font:16px Arial';document.body.append(banner);});
+await page.bringToFront();
+await page.waitForURL('**/dashboard**',{timeout:0,waitUntil:'domcontentloaded'});
+console.log('Sesión iniciada; comprobando pantallas sin guardar datos.');
+const results=[];
+for(const route of ['/dashboard/clientes','/dashboard/reportes','/dashboard/agenda']) {
+  await page.goto('http://127.0.0.1:3000'+route,{waitUntil:'domcontentloaded'});
+  await page.setViewportSize({width:375,height:812});
+  await page.waitForTimeout(1500);
+  results.push({route,at:page.url().split('?')[0],overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});
+}
+await page.goto('http://127.0.0.1:3000/dashboard/clientes',{waitUntil:'domcontentloaded'});
+await page.getByRole('button',{name:'Nuevo Cliente',exact:true}).click();
+const modal=page.getByRole('dialog');
+await modal.waitFor();
+results.push({modalCliente:await modal.count(),namedFields:await page.getByLabel('Nombres',{exact:true}).count()});
+await page.keyboard.press('Escape');
+results.push({escapeCierra:await page.getByRole('dialog').count()===0});
+await writeFile('reports/qa-2026-11-30/browser-real.json',JSON.stringify(results,null,2));
+console.log(JSON.stringify(results));
+console.log('Comprobaciones sin escrituras terminadas. Puedes cerrar la ventana.');
+await new Promise(resolve=>browser.on('disconnected',resolve));

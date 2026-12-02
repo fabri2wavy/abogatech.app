@@ -1,9 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Rows } from "@/domain/types/database";
 import { check, type FirmContext } from "./context";
+import { validarLongitudes } from '@/domain/validation/limitesTexto';
 export type FirmTable = {
   [K in keyof Rows]: Rows[K] extends { firm_id: string | null } ? K : never;
 }[keyof Rows];
+export async function byIds<T extends FirmTable>(db: SupabaseClient, ctx: FirmContext, table: T, ids: string[]): Promise<Rows[T][]> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const result: Rows[T][] = [];
+  for (let offset = 0; offset < unique.length; offset += 100) {
+    const response = await db.from(table).select('*').eq('firm_id', ctx.firmId).in('id', unique.slice(offset, offset + 100));
+    check(response.error);
+    result.push(...(response.data ?? []) as Rows[T][]);
+  }
+  return result;
+}
 export async function list<T extends FirmTable>(
   db: SupabaseClient,
   ctx: FirmContext,
@@ -46,6 +57,7 @@ export async function insert<T extends FirmTable>(
   table: T,
   payload: Partial<Rows[T]>,
 ): Promise<Rows[T]> {
+  validarLongitudes(table, payload);
   const r = await db
     .from(table)
     .insert({ ...payload, firm_id: ctx.firmId })
@@ -61,6 +73,7 @@ export async function update<T extends FirmTable>(
   id: string,
   payload: Partial<Rows[T]>,
 ): Promise<Rows[T]> {
+  validarLongitudes(table, payload);
   const {
     id: ignoredId,
     firm_id: ignoredFirm,

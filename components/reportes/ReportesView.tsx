@@ -22,6 +22,7 @@ interface ReportesViewProps {
   kpis: KpisFinancieros;
   cargaLaboral: CargaAbogado[];
   distribucionCasos: DistribucionMateria[];
+  moneda?: 'BOB' | 'USD';
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -31,10 +32,10 @@ interface ReportesViewProps {
 const COLORS_MATERIAS = ['var(--color-brand)', 'var(--color-navy)', 'var(--color-brand-light)', 'var(--color-navy-light)', 'var(--color-silver)', 'var(--color-text-muted)'];
 const COLOR_PRIMARY = 'var(--color-brand)';
 
-const formatearMoneda = (monto: number) => {
+const formatearMoneda = (monto: number, moneda: 'BOB' | 'USD') => {
   return new Intl.NumberFormat('es-BO', {
     style: 'currency',
-    currency: 'BOB',
+    currency: moneda,
   }).format(monto);
 };
 
@@ -47,9 +48,10 @@ interface KpiCardProps {
   value: number;
   icon: React.ElementType;
   isAlert?: boolean;
+  moneda: 'BOB' | 'USD';
 }
 
-function KpiCard({ title, value, icon: Icon, isAlert = false }: KpiCardProps) {
+function KpiCard({ title, value, icon: Icon, isAlert = false, moneda }: KpiCardProps) {
   const containerClasses = `border border-gray-200 bg-white shadow-sm rounded-xl p-6 flex items-center justify-between transition-colors ${
     isAlert ? 'bg-red-50 border-red-100' : ''
   }`;
@@ -68,7 +70,7 @@ function KpiCard({ title, value, icon: Icon, isAlert = false }: KpiCardProps) {
         <p className={`text-sm font-medium ${isAlert ? 'text-red-600' : 'text-slate-500'}`}>
           {title}
         </p>
-        <p className={valueClasses}>{formatearMoneda(value)}</p>
+        <p className={valueClasses}>{formatearMoneda(value, moneda)}</p>
       </div>
       <div className={iconContainerClasses}>
         <Icon className="w-6 h-6" />
@@ -81,24 +83,27 @@ function KpiCard({ title, value, icon: Icon, isAlert = false }: KpiCardProps) {
    Main Component: ReportesView
    ══════════════════════════════════════════════════════════════ */
 
-export default function ReportesView({ kpis, cargaLaboral, distribucionCasos }: ReportesViewProps) {
+export default function ReportesView({ kpis, cargaLaboral, distribucionCasos, moneda = 'BOB' }: ReportesViewProps) {
   return (
     // Agregamos pb-10 o similar para asegurar espacio de sobra abajo
     <div className="grid gap-6 p-6">
       {/* ── Fila Superior: KPIs Financieros ─────────────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <KpiCard
-          title="Total Facturado"
+          title="Contratos del período"
+          moneda={moneda}
           value={kpis.totalFacturado}
           icon={DollarSign}
         />
         <KpiCard
           title="Total Cobrado"
+          moneda={moneda}
           value={kpis.totalCobrado}
           icon={Pickaxe}
         />
         <KpiCard
           title="Total en Mora"
+          moneda={moneda}
           value={kpis.totalEnMora}
           icon={AlertCircle}
           isAlert={true}
@@ -112,11 +117,11 @@ export default function ReportesView({ kpis, cargaLaboral, distribucionCasos }: 
         <div className="border border-gray-200 bg-white rounded-xl shadow-sm p-6 min-h-[350px] flex flex-col">
           <h3 className="text-lg font-semibold text-slate-800 mb-6">Carga Laboral por Abogado</h3>
           
-          <div className="flex-1 flex items-center justify-center min-h-[250px]">
+          <div className="w-full h-[260px] flex items-center justify-center min-w-0">
             {cargaLaboral.length === 0 ? (
               <p className="text-slate-500 text-sm text-center">No hay datos suficientes para generar esta gráfica.</p>
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height={260} minWidth={0}>
                 <BarChart data={cargaLaboral} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
                   <XAxis type="number" hide />
@@ -136,11 +141,11 @@ export default function ReportesView({ kpis, cargaLaboral, distribucionCasos }: 
         <div className="border border-gray-200 bg-white rounded-xl shadow-sm p-6 min-h-[350px] flex flex-col">
           <h3 className="text-lg font-semibold text-slate-800 mb-6">Distribución de Casos por Materia</h3>
           
-          <div className="flex-1 flex items-center justify-center min-h-[250px]">
+          <div className="w-full h-[260px] flex items-center justify-center min-w-0">
             {distribucionCasos.length === 0 ? (
               <p className="text-slate-500 text-sm text-center">No hay datos suficientes para generar esta gráfica.</p>
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height={260} minWidth={0}>
                 <PieChart>
                   <Pie
                     data={distribucionCasos}

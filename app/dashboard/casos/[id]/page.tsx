@@ -21,6 +21,7 @@ import {
 import { Documento } from "@/domain/entities/Documento";
 import { obtenerAbogados, obtenerPerfilActual } from "@/infrastructure/repositories/usuarioRepository";
 import { Alert } from "@/components/ui/Alert";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 
 /* ── Mapa de clases Tailwind neutras por estado ─────────────────── */
 const ESTADO_CLASSES: Record<string, string> = {
@@ -254,6 +255,12 @@ export default function DetalleExpedientePage() {
     setDocumentoToDelete(null);
   };
 
+  const deleteDialogRef = useModalDialog(
+    isDeleteModalOpen && !!documentoToDelete,
+    cancelarEliminacion,
+    { disabled: eliminandoDoc },
+  );
+
   const confirmarEliminacion = async () => {
     if (!documentoToDelete) return;
     
@@ -316,6 +323,13 @@ export default function DetalleExpedientePage() {
 
   const estadoActual = caso?.estado || "en_espera";
   const estadoClass = ESTADO_CLASSES[estadoActual] || ESTADO_CLASSES.en_espera;
+  const esCliente = perfilUsuario?.rol === "cliente";
+  const etiquetaEstado: Record<string, string> = {
+    en_espera: "En Espera",
+    mediacion: "Mediación",
+    juicio: "En Juicio",
+    cerrado: "Caso Cerrado",
+  };
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -371,16 +385,23 @@ export default function DetalleExpedientePage() {
                 <span className="hidden sm:inline">Compartir</span>
               </button>
             )}
-            <select
-              value={caso.estado}
-              onChange={(e) => handleCambiarEstado(e.target.value)}
-              className={`px-4 py-2.5 rounded-lg font-bold uppercase text-xs cursor-pointer outline-none border transition-all duration-200 ${estadoClass}`}
-            >
-              <option value="en_espera">En Espera</option>
-              <option value="mediacion">Mediación</option>
-              <option value="juicio">En Juicio</option>
-              <option value="cerrado">Caso Cerrado</option>
-            </select>
+            {esCliente ? (
+              <span className={`px-4 py-2.5 rounded-lg font-bold uppercase text-xs border ${estadoClass}`}>
+                {etiquetaEstado[caso.estado] ?? caso.estado}
+              </span>
+            ) : (
+              <select
+                aria-label="Estado del expediente"
+                value={caso.estado}
+                onChange={(e) => handleCambiarEstado(e.target.value)}
+                className={`px-4 py-2.5 rounded-lg font-bold uppercase text-xs cursor-pointer outline-none border transition-all duration-200 ${estadoClass}`}
+              >
+                <option value="en_espera">En Espera</option>
+                <option value="mediacion">Mediación</option>
+                <option value="juicio">En Juicio</option>
+                <option value="cerrado">Caso Cerrado</option>
+              </select>
+            )}
           </div>
           <p className="text-xs text-[var(--color-text-muted)]">
             Creado: {caso.fechaCreacion.toLocaleDateString()}
@@ -393,7 +414,11 @@ export default function DetalleExpedientePage() {
         className="flex gap-1 mb-6 overflow-x-auto pb-1 animate-fade-up"
         style={{ animationDelay: "100ms" }}
       >
-        {TAB_ITEMS.filter((tab) => !(tab.key === "finanzas" && perfilUsuario?.rol === "abogado")).map((tab) => (
+        {TAB_ITEMS.filter(
+          (tab) =>
+            !(esCliente && (tab.key === "finanzas" || tab.key === "plantillas")) &&
+            !(tab.key === "finanzas" && perfilUsuario?.rol === "abogado")
+        ).map((tab) => (
           <button
             key={tab.key}
             onClick={() => setPestañaActiva(tab.key)}
@@ -429,13 +454,15 @@ export default function DetalleExpedientePage() {
                   <User className="w-[18px] h-[18px] text-[var(--color-brand)]" strokeWidth={2} />
                   Datos del Cliente
                 </h3>
-                <Link
-                  href={`/dashboard/clientes/${caso.clienteId || ''}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-brand)] hover:text-[var(--color-text-primary)] transition-colors px-2.5 py-1.5 rounded-md hover:bg-[var(--color-brand-dim)]"
-                >
-                  Ir al Perfil
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </Link>
+                {!esCliente && (
+                  <Link
+                    href={`/dashboard/clientes/${caso.clienteId || ''}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-brand)] hover:text-[var(--color-text-primary)] transition-colors px-2.5 py-1.5 rounded-md hover:bg-[var(--color-brand-dim)]"
+                  >
+                    Ir al Perfil
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </Link>
+                )}
               </div>
               <div className="space-y-4">
                 <div>
@@ -489,13 +516,16 @@ export default function DetalleExpedientePage() {
                   <Gavel className="w-[18px] h-[18px] text-[var(--color-brand)]" strokeWidth={2} />
                   Detalles Judiciales
                 </h3>
-                <button
-                  onClick={() => setIsEditModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors px-2.5 py-1.5 rounded-md hover:bg-[var(--color-surface-hover)]"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Editar
-                </button>
+                {!esCliente && (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors px-2.5 py-1.5 rounded-md hover:bg-[var(--color-surface-hover)]"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Editar
+                  </button>
+                )}
               </div>
               <div className="space-y-4">
                 <div>
@@ -522,7 +552,22 @@ export default function DetalleExpedientePage() {
               </div>
             </div>
 
-            {/* ── TARJETA 3: Asignación Interna (col-span completo) ── */}
+            {/* ── TARJETA 3: Avance para el Cliente ── */}
+            {(esCliente || Boolean(caso.informeCliente)) && (
+              <div className="lg:col-span-2 p-5 sm:p-6 rounded-xl bg-[var(--color-surface-card)] border border-[var(--color-surface-border)] shadow-[var(--shadow-sm)]">
+                <div className="flex items-center justify-between mb-3 pb-3 border-b border-[var(--color-surface-border)]">
+                  <h3 className="text-base font-bold flex items-center gap-2.5 text-[var(--color-text-primary)]">
+                    <FileText className="w-[18px] h-[18px] text-[var(--color-brand)]" strokeWidth={2} />
+                    Avance para el Cliente
+                  </h3>
+                </div>
+                <p className="text-sm text-[var(--color-text-primary)] whitespace-pre-wrap leading-relaxed">
+                  {caso.informeCliente || "Tu equipo legal aún no publicó un resumen general en este expediente."}
+                </p>
+              </div>
+            )}
+
+            {/* ── TARJETA 4: Asignación Interna (col-span completo) ── */}
             {perfilUsuario?.rol === 'admin' && (
               <div className="lg:col-span-2 p-5 sm:p-6 rounded-xl bg-[var(--color-surface-card)] border border-[var(--color-surface-border)] shadow-[var(--shadow-sm)]">
                 <div className="flex items-center justify-between mb-5 pb-3 border-b border-[var(--color-surface-border)]">
@@ -532,9 +577,10 @@ export default function DetalleExpedientePage() {
                   </h3>
                 </div>
                 <div className="max-w-md">
-                  <span className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] block mb-2">Abogado Responsable</span>
+                  <label htmlFor="caso-abogado-responsable" className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] block mb-2">Abogado Responsable</label>
                   <div className="flex items-center gap-3">
                     <select
+                      id="caso-abogado-responsable"
                       value={caso.abogado_id || ""}
                       onChange={(e) => handleChangeAbogado(e.target.value)}
                       disabled={cambiandoAbogado}
@@ -563,6 +609,7 @@ export default function DetalleExpedientePage() {
           <div className="space-y-6">
 
             {/* ── Zona de Drag & Drop + Toggle de Visibilidad ──── */}
+            {!esCliente && (
             <div
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
@@ -608,6 +655,7 @@ export default function DetalleExpedientePage() {
                 <button
                   type="button"
                   role="switch"
+                  aria-label="Visible para el cliente"
                   aria-checked={visibleParaCliente}
                   onClick={() => setVisibleParaCliente(!visibleParaCliente)}
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${
@@ -627,6 +675,7 @@ export default function DetalleExpedientePage() {
                 </span>
               </div>
             </div>
+            )}
 
             <Alert variant="error" visible={!!docError}>
               {docError}
@@ -690,9 +739,11 @@ export default function DetalleExpedientePage() {
                               }`}>
                                 {doc.visibleCliente ? 'Público' : 'Interno'}
                               </span>
+                              {!esCliente && (
                               <button
                                 type="button"
                                 role="switch"
+                                aria-label={`Visibilidad de ${doc.nombre} para el cliente`}
                                 aria-checked={doc.visibleCliente}
                                 onClick={() => handleToggleVisibilidad(doc.id, !doc.visibleCliente)}
                                 className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${
@@ -705,25 +756,30 @@ export default function DetalleExpedientePage() {
                                   }`}
                                 />
                               </button>
+                              )}
                             </div>
                           </td>
                           {/* Acciones */}
                           <td className="py-3.5 px-5 text-right">
                             <div className="flex items-center justify-end gap-1">
                               <button
+                                type="button"
                                 onClick={() => handleDescargar(doc.ruta)}
                                 className="p-2 rounded-md text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
                                 title="Descargar"
                               >
                                 <Download className="w-4 h-4" />
                               </button>
+                              {!esCliente && (
                               <button
+                                type="button"
                                 onClick={() => handleEliminar(doc)}
                                 className="p-2 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
                                 title="Eliminar"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -737,18 +793,18 @@ export default function DetalleExpedientePage() {
         )}
 
         {pestañaActiva === "informe" && (
-          <InformesTab expedienteId={idCaso} />
+          <InformesTab expedienteId={idCaso} soloLectura={esCliente} />
         )}
 
         {pestañaActiva === "avance" && (
-          <InformesAvanceTab expedienteId={idCaso} />
+          <InformesAvanceTab expedienteId={idCaso} soloLectura={esCliente} />
         )}
 
-        {pestañaActiva === "finanzas" && perfilUsuario?.rol !== "abogado" && (
+        {pestañaActiva === "finanzas" && !esCliente && perfilUsuario?.rol !== "abogado" && (
           <FinanzasTab expedienteId={idCaso} expediente={caso} />
         )}
 
-        {pestañaActiva === "plantillas" && (
+        {pestañaActiva === "plantillas" && !esCliente && (
           <PlantillasTab expedienteId={idCaso} />
         )}
       </div>
@@ -759,14 +815,19 @@ export default function DetalleExpedientePage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-6"
         >
           <div
-            className="relative w-full max-w-md bg-white rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in duration-200"
+            ref={deleteDialogRef}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="eliminar-doc-titulo"
+            tabIndex={-1}
+            className="relative w-full max-w-md bg-white rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in duration-200 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-6 text-center">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100 mb-5">
                 <AlertTriangle className="h-8 w-8 text-red-600" aria-hidden="true" />
               </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">
+              <h3 id="eliminar-doc-titulo" className="text-xl font-bold text-gray-900 mb-2">
                 ¿Eliminar permanentemente?
               </h3>
               <p className="text-sm text-gray-500 mb-6 px-2">

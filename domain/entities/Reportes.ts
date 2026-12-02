@@ -21,3 +21,11 @@ export interface DistribucionMateria {
   materia: string;
   cantidad: number;
 }
+
+export interface InformePeriodo {
+  filtro: { desde: string; hasta: string; moneda: 'BOB' | 'USD' };
+  generadoEn: string;
+  kpis: KpisFinancieros;
+  cargaLaboral: CargaAbogado[];
+  distribucionCasos: DistribucionMateria[];
+}

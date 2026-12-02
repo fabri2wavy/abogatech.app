@@ -14,32 +14,43 @@ import {
   Eye,
 } from "lucide-react";
 import type { AuditoriaLog } from "@/domain/entities/AuditoriaLog";
+import { traducirEntidadAuditoria } from "@/domain/validation/auditoria";
 import { obtenerLogs } from "@/infrastructure/repositories/auditoriaRepository";
 import { obtenerPerfilActual } from "@/infrastructure/repositories/usuarioRepository";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 import { ToastContainer, useToasts } from "@/components/ui/Toast";
+
+const CREAR_BADGE = {
+  bg: "bg-emerald-50",
+  text: "text-emerald-700",
+  border: "border-emerald-200",
+  icon: Plus,
+};
+
+const EDITAR_BADGE = {
+  bg: "bg-blue-50",
+  text: "text-blue-700",
+  border: "border-blue-200",
+  icon: Pencil,
+};
+
+const ELIMINAR_BADGE = {
+  bg: "bg-red-50",
+  text: "text-red-700",
+  border: "border-red-200",
+  icon: Trash2,
+};
 
 const ACCION_BADGE: Record<
   string,
   { bg: string; text: string; border: string; icon: React.ElementType }
 > = {
-  INSERT: {
-    bg: "bg-emerald-50",
-    text: "text-emerald-700",
-    border: "border-emerald-200",
-    icon: Plus,
-  },
-  UPDATE: {
-    bg: "bg-blue-50",
-    text: "text-blue-700",
-    border: "border-blue-200",
-    icon: Pencil,
-  },
-  DELETE: {
-    bg: "bg-red-50",
-    text: "text-red-700",
-    border: "border-red-200",
-    icon: Trash2,
-  },
+  INSERT: CREAR_BADGE,
+  CREAR: CREAR_BADGE,
+  UPDATE: EDITAR_BADGE,
+  EDITAR: EDITAR_BADGE,
+  DELETE: ELIMINAR_BADGE,
+  ELIMINAR: ELIMINAR_BADGE,
 };
 
 function getAccionBadge(accion: string) {
@@ -75,39 +86,57 @@ function JsonDetailsModal({
   log: AuditoriaLog | null;
   onClose: () => void;
 }) {
+  const dialogRef = useModalDialog(!!log, onClose);
   if (!log) return null;
 
   const jsonFormateado = JSON.stringify(log.detalles, null, 2);
+  const entidadLegible =
+    log.entidad_legible ?? traducirEntidadAuditoria(log.entidad);
+  const actorNombre =
+    log.usuario_nombre ||
+    (log.usuario_id ? `Usuario ${log.usuario_id.slice(0, 8)}` : "Sistema");
+  const cambios = log.cambios ?? [];
+  const esEdicion =
+    log.accion.toUpperCase() === "EDITAR" ||
+    log.accion.toUpperCase() === "UPDATE";
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/20 backdrop-blur-sm p-4"
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/20 backdrop-blur-sm p-4">
       <div
-        className="relative w-full max-w-2xl bg-white rounded-xl shadow-2xl max-h-[80vh] flex flex-col animate-fade-up"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auditoria-modal-titulo"
+        tabIndex={-1}
+        className="relative w-full max-w-2xl bg-white rounded-xl shadow-2xl max-h-[85vh] flex flex-col animate-fade-up focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
               <ClipboardList className="w-5 h-5 text-slate-600" />
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-gray-900">
+            <div className="min-w-0">
+              <h2
+                id="auditoria-modal-titulo"
+                className="text-sm font-bold text-gray-900"
+              >
                 Detalles del Registro
               </h2>
-              <div className="flex items-center gap-2 mt-0.5">
+              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                 <ActionBadge accion={log.accion} />
-                <span className="text-xs text-gray-400">
-                  {log.entidad} · {log.entidad_id?.slice(0, 8)}...
+                <span className="text-xs text-gray-500 truncate">
+                  {entidadLegible}
+                  {log.entidad_id ? ` · ${log.entidad_id.slice(0, 8)}...` : ""}
                 </span>
               </div>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors shrink-0"
             aria-label="Cerrar"
           >
             <X className="w-5 h-5" />
@@ -115,13 +144,24 @@ function JsonDetailsModal({
         </div>
 
         {/* Metadata */}
-        <div className="px-6 pt-4 pb-2 grid grid-cols-2 gap-3">
+        <div className="px-6 pt-4 pb-3 grid grid-cols-1 sm:grid-cols-3 gap-3 border-b border-gray-100">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-0.5">
-              Usuario ID
+              Usuario
             </p>
-            <p className="text-xs text-gray-700 font-mono">
-              {log.usuario_id}
+            <p
+              className="text-xs font-medium text-gray-800 truncate"
+              title={log.usuario_id || "Sistema"}
+            >
+              {actorNombre}
+            </p>
+          </div>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-0.5">
+              Módulo
+            </p>
+            <p className="text-xs text-gray-700 truncate" title={log.entidad}>
+              {entidadLegible}
             </p>
           </div>
           <div>
@@ -129,7 +169,7 @@ function JsonDetailsModal({
               Fecha
             </p>
             <p className="text-xs text-gray-700">
-              {new Date(log.creado_en).toLocaleString("es-MX", {
+              {new Date(log.creado_en).toLocaleString("es-BO", {
                 day: "numeric",
                 month: "short",
                 year: "numeric",
@@ -140,18 +180,74 @@ function JsonDetailsModal({
           </div>
         </div>
 
-        {/* JSON Viewer */}
-        <div className="flex-1 overflow-y-auto px-6 pb-6 pt-2">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-2">
-            Payload (JSON)
-          </p>
-          <pre className="bg-slate-50 border border-slate-200 rounded-lg p-4 text-xs text-slate-700 font-mono leading-relaxed overflow-x-auto whitespace-pre-wrap select-all">
-            {jsonFormateado === "{}" ? "Sin detalles adicionales." : jsonFormateado}
-          </pre>
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-2">
+              {esEdicion ? "Cambios realizados" : "Datos del registro"}
+            </p>
+            {cambios.length === 0 ? (
+              <p className="text-xs text-gray-500 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                No se registraron diferencias en campos visibles.
+              </p>
+            ) : (
+              <div className="border border-slate-200 rounded-lg overflow-hidden">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                    <tr>
+                      <th className="py-2 px-3 w-1/3">Campo</th>
+                      {esEdicion ? (
+                        <>
+                          <th className="py-2 px-3 w-1/3">Antes</th>
+                          <th className="py-2 px-3 w-1/3">Después</th>
+                        </>
+                      ) : (
+                        <th className="py-2 px-3">Valor</th>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {cambios.map((cambio, idx) => (
+                      <tr key={`${cambio.campo}-${idx}`} className="align-top">
+                        <td className="py-2 px-3 font-medium text-gray-700">
+                          {cambio.campo}
+                        </td>
+                        {esEdicion ? (
+                          <>
+                            <td className="py-2 px-3 text-gray-500 break-words">
+                              {cambio.anterior ?? "—"}
+                            </td>
+                            <td className="py-2 px-3 text-gray-900 font-medium break-words">
+                              {cambio.nuevo ?? "—"}
+                            </td>
+                          </>
+                        ) : (
+                          <td className="py-2 px-3 text-gray-800 break-words">
+                            {cambio.nuevo ?? cambio.anterior ?? "—"}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <details className="pt-1">
+            <summary className="text-xs font-medium text-gray-500 hover:text-gray-800 cursor-pointer select-none">
+              Ver payload técnico (JSON)
+            </summary>
+            <pre className="mt-2 bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-700 font-mono leading-relaxed overflow-x-auto whitespace-pre-wrap select-all">
+              {jsonFormateado === "{}"
+                ? "Sin detalles adicionales."
+                : jsonFormateado}
+            </pre>
+          </details>
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }
 
@@ -175,6 +271,9 @@ function AuditSkeleton() {
           <td className="py-1 px-2 hidden lg:table-cell">
             <div className="skeleton h-4 w-36 rounded" />
           </td>
+          <td className="py-1 px-2 text-right">
+            <div className="skeleton h-4 w-12 rounded ml-auto" />
+          </td>
         </tr>
       ))}
     </>
@@ -197,6 +296,7 @@ function AccesoDenegado() {
         sistema.
       </p>
       <button
+        type="button"
         onClick={() => router.push("/dashboard")}
         className="px-5 py-2.5 text-sm font-semibold text-white bg-[var(--color-navy)] rounded-lg hover:bg-[var(--color-navy-light)] transition-colors"
       >
@@ -216,7 +316,7 @@ export default function AuditoriaPage() {
     null
   );
 
-  const { toasts, addToast, removeToast } = useToasts();
+  const { toasts, removeToast } = useToasts();
 
   const cargarLogs = useCallback(async () => {
     setCargando(true);
@@ -294,7 +394,7 @@ export default function AuditoriaPage() {
 
       {/* ── Error ─────────────────────────────────────────────── */}
       {error && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 flex gap-3 text-red-800 text-sm font-medium">
+        <div role="alert" className="p-4 rounded-xl bg-red-50 border border-red-200 flex gap-3 text-red-800 text-sm font-medium">
           <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5" />
           {error}
         </div>
@@ -313,16 +413,16 @@ export default function AuditoriaPage() {
                   Acción
                 </th>
                 <th className="py-2 px-2 text-[10px] font-semibold text-gray-500 uppercase tracking-widest">
-                  Entidad
+                  Módulo
                 </th>
                 <th className="py-2 px-2 text-[10px] font-semibold text-gray-500 uppercase tracking-widest hidden md:table-cell">
-                  ID Entidad
+                  Detalle
                 </th>
                 <th className="py-2 px-2 text-[10px] font-semibold text-gray-500 uppercase tracking-widest hidden lg:table-cell">
                   Usuario
                 </th>
                 <th className="py-2 px-2 text-[10px] font-semibold text-gray-500 uppercase tracking-widest text-right">
-                  Detalle
+                  Inspección
                 </th>
               </tr>
             </thead>
@@ -354,9 +454,9 @@ export default function AuditoriaPage() {
                     key={log.id}
                     className="hover:bg-gray-50/50 transition-colors"
                   >
-                    <td className="py-1 px-2">
+                    <td className="py-1.5 px-2">
                       <span className="text-xs text-gray-600">
-                        {new Date(log.creado_en).toLocaleDateString("es-MX", {
+                        {new Date(log.creado_en).toLocaleDateString("es-BO", {
                           day: "2-digit",
                           month: "short",
                           hour: "2-digit",
@@ -364,28 +464,42 @@ export default function AuditoriaPage() {
                         })}
                       </span>
                     </td>
-                    <td className="py-1 px-2">
+                    <td className="py-1.5 px-2">
                       <ActionBadge accion={log.accion} />
                     </td>
-                    <td className="py-1 px-2">
+                    <td className="py-1.5 px-2">
                       <span className="text-xs font-semibold text-gray-700">
-                        {log.entidad}
+                        {log.entidad_legible ??
+                          traducirEntidadAuditoria(log.entidad)}
                       </span>
                     </td>
-                    <td className="py-1 px-2 hidden md:table-cell">
-                      <span className="text-xs text-gray-400 font-mono">
-                        {log.entidad_id?.slice(0, 8)}...
+                    <td className="py-1.5 px-2 hidden md:table-cell max-w-[260px]">
+                      <span
+                        className="block text-xs text-gray-600 truncate"
+                        title={log.resumen ?? log.entidad_id}
+                      >
+                        {log.resumen ||
+                          (log.entidad_id
+                            ? `${log.entidad_id.slice(0, 8)}...`
+                            : "—")}
                       </span>
                     </td>
-                    <td className="py-1 px-2 hidden lg:table-cell">
-                      <span className="text-xs text-gray-400 font-mono">
-                        {log.usuario_id?.slice(0, 8)}...
+                    <td className="py-1.5 px-2 hidden lg:table-cell max-w-[180px]">
+                      <span
+                        className="block text-xs text-gray-700 font-medium truncate"
+                        title={log.usuario_id || "Sistema"}
+                      >
+                        {log.usuario_nombre ||
+                          (log.usuario_id
+                            ? `Usuario ${log.usuario_id.slice(0, 8)}`
+                            : "Sistema")}
                       </span>
                     </td>
-                    <td className="py-1 px-2 text-right">
+                    <td className="py-1.5 px-2 text-right">
                       <button
+                        type="button"
                         onClick={() => setLogSeleccionado(log)}
-                        className="inline-flex items-center gap-1 text-[10px] font-semibold text-gray-400
+                        className="inline-flex items-center gap-1 text-[10px] font-semibold text-gray-500
                                    hover:text-[var(--color-brand)] transition-colors px-2 py-1 rounded"
                       >
                         <Eye className="w-3 h-3" />

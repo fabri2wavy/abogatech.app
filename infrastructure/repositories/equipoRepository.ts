@@ -5,6 +5,10 @@ import {
   obtenerEmailsEquipo,
 } from "../actions/equipoActions";
 import type { MiembroEquipo } from "@/domain/entities/MiembroEquipo";
+import { obtenerPaginaEquipoAction } from '../actions/equipoLecturaActions';
+export async function obtenerPaginaEquipo(pagina: number, busqueda = '') {
+  return obtenerPaginaEquipoAction(pagina, busqueda);
+}
 export async function obtenerEquipo(): Promise<MiembroEquipo[]> {
   const { db, ctx } = await browserContext();
   const [members, details] = await Promise.all([

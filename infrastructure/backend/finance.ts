@@ -79,6 +79,18 @@ export function mapInstallment(
     creadoEn: r.created_at,
   };
 }
+
+export function installmentsWithPaymentState(
+  installments: Rows["fee_installments"][],
+  payments: Rows["payments"][],
+  allocations: Rows["payment_allocations"][],
+): Rows["fee_installments"][] {
+  const paid = paidByInstallment(payments, allocations);
+  return installments.map((installment) => ({
+    ...installment,
+    estado: mapInstallment(installment, paid.get(installment.id) ?? 0).estado,
+  }));
+}
 export function mapExpense(r: Rows["case_expenses"]): GastoExpediente {
   return {
     id: r.id,

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 
 interface EliminarEventoDialogProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export default function EliminarEventoDialog({
   onClose,
 }: EliminarEventoDialogProps) {
   const [eliminando, setEliminando] = useState(false);
+  const dialogRef = useModalDialog(isOpen, onClose, { disabled: eliminando });
 
   if (!isOpen) return null;
 
@@ -36,7 +38,12 @@ export default function EliminarEventoDialog({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 sm:p-6"
     >
       <div
-        className="relative w-full max-w-md bg-white rounded-xl shadow-2xl animate-fade-up"
+        ref={dialogRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="eliminar-evento-titulo"
+        tabIndex={-1}
+        className="relative w-full max-w-md bg-white rounded-xl shadow-2xl animate-fade-up focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Icono */}
@@ -48,7 +55,7 @@ export default function EliminarEventoDialog({
 
         {/* Contenido */}
         <div className="px-6 pb-2 text-center">
-          <h3 className="text-lg font-bold text-gray-900 mb-2">
+          <h3 id="eliminar-evento-titulo" className="text-lg font-bold text-gray-900 mb-2">
             Eliminar evento
           </h3>
           <p className="text-sm text-gray-500 leading-relaxed">

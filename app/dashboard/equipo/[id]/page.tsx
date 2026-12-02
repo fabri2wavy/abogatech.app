@@ -245,7 +245,7 @@ export default function DetalleMiembroPage() {
         
         {/* ─── COLUMNA IZQUIERDA: Formulario (h-full) ──────────── */}
         <div className="lg:col-span-5 lg:h-full flex flex-col min-h-0">
-          <form onSubmit={handleUpdate} className="bg-white border border-gray-200 rounded-2xl shadow-sm lg:h-full flex flex-col overflow-hidden">
+          <form onSubmit={handleUpdate} noValidate className="bg-white border border-gray-200 rounded-2xl shadow-sm lg:h-full flex flex-col overflow-hidden">
             
             <div className="flex-1 overflow-y-auto p-5 space-y-6">
               
@@ -257,17 +257,17 @@ export default function DetalleMiembroPage() {
                 
                 <div className="space-y-1">
                   <label htmlFor="nombres" className={LABEL}>Nombres <span className="text-red-400">*</span></label>
-                  <input id="nombres" type="text" className={INPUT} value={formData.nombres} onChange={(e) => actualizarCampo("nombres", e.target.value)} required />
+                  <input id="nombres" type="text" maxLength={120} className={INPUT} value={formData.nombres} onChange={(e) => actualizarCampo("nombres", e.target.value)} required />
                 </div>
                 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label htmlFor="apellidoPaterno" className={LABEL}>Ap. Paterno <span className="text-red-400">*</span></label>
-                    <input id="apellidoPaterno" type="text" className={INPUT} value={formData.apellidoPaterno} onChange={(e) => actualizarCampo("apellidoPaterno", e.target.value)} required />
+                    <input id="apellidoPaterno" type="text" maxLength={120} className={INPUT} value={formData.apellidoPaterno} onChange={(e) => actualizarCampo("apellidoPaterno", e.target.value)} required />
                   </div>
                   <div className="space-y-1">
                     <label htmlFor="apellidoMaterno" className={LABEL}>Ap. Materno</label>
-                    <input id="apellidoMaterno" type="text" className={INPUT} value={formData.apellidoMaterno} onChange={(e) => actualizarCampo("apellidoMaterno", e.target.value)} />
+                    <input id="apellidoMaterno" type="text" maxLength={120} className={INPUT} value={formData.apellidoMaterno} onChange={(e) => actualizarCampo("apellidoMaterno", e.target.value)} />
                   </div>
                 </div>
 
@@ -282,7 +282,7 @@ export default function DetalleMiembroPage() {
                   <label htmlFor="telefono" className="text-xs font-semibold text-gray-700 flex items-center gap-1.5 mb-1.5">
                     <Phone className="w-3.5 h-3.5 text-gray-400" /> Teléfono / Celular
                   </label>
-                  <input id="telefono" type="tel" className={INPUT} value={formData.telefono} onChange={(e) => actualizarCampo("telefono", e.target.value)} />
+                  <input id="telefono" type="tel" maxLength={30} className={INPUT} value={formData.telefono} onChange={(e) => actualizarCampo("telefono", e.target.value)} />
                 </div>
               </div>
 
@@ -314,7 +314,7 @@ export default function DetalleMiembroPage() {
 
                 <div className="space-y-1">
                   <label htmlFor="cargo" className={LABEL}>Cargo <span className="text-red-400">*</span></label>
-                  <input id="cargo" type="text" className={INPUT} value={formData.cargo} onChange={(e) => actualizarCampo("cargo", e.target.value)} required />
+                  <input id="cargo" type="text" maxLength={120} className={INPUT} value={formData.cargo} onChange={(e) => actualizarCampo("cargo", e.target.value)} required />
                 </div>
 
                 <div className="space-y-1">
@@ -323,7 +323,7 @@ export default function DetalleMiembroPage() {
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                       <GraduationCap className="h-4 w-4 text-gray-400" />
                     </div>
-                    <input id="especialidad" type="text" className={`${INPUT} pl-9`} value={formData.especialidad} onChange={(e) => actualizarCampo("especialidad", e.target.value)} placeholder="Ej. Derecho Penal, Civil..." />
+                    <input id="especialidad" type="text" maxLength={120} className={`${INPUT} pl-9`} value={formData.especialidad} onChange={(e) => actualizarCampo("especialidad", e.target.value)} placeholder="Ej. Derecho Penal, Civil..." />
                   </div>
                 </div>
               </div>

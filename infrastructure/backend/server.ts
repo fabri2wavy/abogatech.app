@@ -1,8 +1,10 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "../supabase/server";
 import { FIRM_COOKIE, resolveContext } from "./context";
-export async function serverContext(operational = true) {
+
+const cachedServerContext = cache(async (operational: boolean) => {
   const db = await createClient();
   const ctx = await resolveContext(
     db,
@@ -10,4 +12,8 @@ export async function serverContext(operational = true) {
     operational,
   );
   return { db, ctx };
+});
+
+export async function serverContext(operational = true) {
+  return cachedServerContext(operational);
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useState, useCallback } from "react";
+import { Suspense, useEffect, useState, useCallback, useRef } from "react";
 import {
-  CalendarDays,
+  XCircle,
   Plus,
   Clock,
   AlertTriangle,
@@ -45,25 +45,38 @@ function AgendaPageContent() {
   const [error, setError] = useState<string | null>(null);
   const [modalCrearAbierto, setModalCrearAbierto] = useState(false);
   const [toast, setToast] = useState<ToastData | null>(null);
+  const [rango, setRango] = useState<{ inicio: string; fin: string } | null>(null);
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroBusqueda, setFiltroBusqueda] = useState('');
+  const solicitud = useRef(0);
+  const cambiarRango = useCallback((inicio: string, fin: string) => {
+    setRango(actual => actual?.inicio === inicio && actual.fin === fin ? actual : { inicio, fin });
+  }, []);
+  useEffect(() => { const timer = setTimeout(() => setFiltroBusqueda(busqueda), 250); return () => clearTimeout(timer); }, [busqueda]);
   const cargarEventos = useCallback(async () => {
+    if (!rango) return;
+    const request = ++solicitud.current;
     setIsLoading(true);
     setError(null);
     try {
-      const data = await obtenerEventos();
+      const data = await obtenerEventos({ fechaInicio: rango.inicio, fechaFin: rango.fin, busqueda: filtroBusqueda });
+      if (request !== solicitud.current) return;
       setEventos(data);
     } catch (err) {
+      if (request !== solicitud.current) return;
       setError(
         err instanceof Error
           ? err.message
           : "Ocurrió un error al cargar los eventos."
       );
     } finally {
-      setIsLoading(false);
+      if (request === solicitud.current) setIsLoading(false);
     }
-  }, []);
+  }, [rango, filtroBusqueda]);
 
   useEffect(() => {
     cargarEventos();
+    return () => { solicitud.current++; };
   }, [cargarEventos]);
 
   const eventosPendientes = eventos.filter(
@@ -75,6 +88,7 @@ function AgendaPageContent() {
   const eventosCompletados = eventos.filter(
     (e) => e.estado === "completado"
   ).length;
+  const eventosCancelados = eventos.filter((e) => e.estado === "cancelado").length;
 
   const handleToast = useCallback((data: ToastData) => setToast(data), []);
 
@@ -101,16 +115,22 @@ function AgendaPageContent() {
       </div>
 
       {/* ── Error global ──────────────────────────────────────── */}
+      <div className="space-y-2">
+        <label htmlFor="agenda-busqueda" className="block text-sm font-medium">Buscar en el período visible</label>
+        <input id="agenda-busqueda" type="search" value={busqueda} maxLength={120} onChange={e => setBusqueda(e.target.value)} className="w-full rounded-lg border border-[var(--color-surface-border)] bg-[var(--color-surface-card)] p-3" placeholder="Título del evento" />
+        <p className="text-sm text-[var(--color-text-muted)]">Los contadores corresponden al período y la búsqueda actuales.</p>
+        {isLoading && <p role="status">Cargando eventos del período…</p>}
+      </div>
       {error && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 flex gap-3 text-red-800 text-sm font-medium">
+        <div role="alert" className="p-4 rounded-xl bg-red-50 border border-red-200 flex gap-3 text-red-800 text-sm font-medium">
           <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5" />
           {error}
         </div>
       )}
 
       {/* ── KPI Cards (compactas, inline) ──────────────────────── */}
-      {!isLoading && !error && eventos.length > 0 && (
-        <div className="grid grid-cols-3 gap-3">
+      {!isLoading && !error && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {/* Pendientes */}
           <div className="bg-white border border-gray-200 rounded-lg p-3 shadow-sm flex items-center gap-3">
             <div className="w-8 h-8 rounded-md bg-amber-50 flex items-center justify-center shrink-0">
@@ -155,14 +175,22 @@ function AgendaPageContent() {
               </p>
             </div>
           </div>
+          <div className="bg-white border border-gray-200 rounded-lg p-3 shadow-sm flex items-center gap-3">
+            <XCircle className="w-5 h-5 shrink-0 text-[var(--color-text-muted)]" />
+            <div className="min-w-0">
+              <p className="text-xl font-bold text-gray-900 leading-none">{eventosCancelados}</p>
+              <p className="text-[11px] text-gray-500 font-medium mt-0.5">Cancelados</p>
+            </div>
+          </div>
         </div>
       )}
 
       {/* ── Calendario Interactivo ─────────────────────────────── */}
-      {!error && (
+      {(
         <CalendarioInteractivo
           eventosIniciales={eventos}
           onEventosCambiaron={cargarEventos}
+          onRangoCambiado={cambiarRango}
         />
       )}
 
@@ -178,6 +206,7 @@ function AgendaPageContent() {
       {/* ── Toast global ──────────────────────────────────────── */}
       {toast && (
         <div
+          role={toast.type === 'error' ? 'alert' : 'status'}
           className={`
             fixed bottom-6 right-6 z-[100] flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-lg border
             animate-slide-in

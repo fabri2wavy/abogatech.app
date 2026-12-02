@@ -1,0 +1,8 @@
+{
+  "scope": "Validación local de consultas de lectura, no diagnóstico del servidor real",
+  "functionsRows": 23,
+  "tablesRows": 10,
+  "migrationHistoryAbsentInFixture": true,
+  "comparisonValidatedWithSyntheticMetadataOnly": true,
+  "passed": true
+}

@@ -3,9 +3,10 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { User, Building2, CheckCircle2, UserPlus, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import css from "@/app/dashboard/clientes/page.module.css";
+import { clienteInputSchema } from "@/domain/validation/cliente";
+import type { ClienteInput } from "@/domain/validation/cliente";
 
 const DEPARTAMENTOS = [
   { value: "LP", label: "La Paz" },
@@ -26,84 +27,7 @@ const ESTADOS_CIVILES = [
   { value: "Viudo/a", label: "Viudo/a" },
 ];
 
-/* ── Zod Schema ──────────────────────────────────────────────── */
-export const clienteSchema = z.object({
-  tipoCliente: z.enum(['persona', 'empresa']),
-  etapaComercial: z.enum(['potencial', 'activo']),
-
-  nombres: z.string().optional(),
-  apellidoPaterno: z.string().optional(),
-  apellidoMaterno: z.string().optional(),
-
-  nombreEmpresa: z.string().optional(),
-  representanteLegal: z.string().optional(),
-  nit: z.string().optional(),
-
-  email: z.string().email("Correo inválido").optional().or(z.literal("")),
-  telefono: z.string().min(1, "El teléfono es requerido"),
-  direccion: z.string().optional(),
-  areaEspecialidad: z.string().optional(),
-
-  ci: z.string().optional(),
-  expedido: z.string().optional(),
-
-  estadoCivil: z.string().optional(),
-  profesion: z.string().optional(),
-  nacionalidad: z.string().optional(),
-  fechaNacimiento: z.string().optional(),
-
-  referidoPor: z.string().optional(),
-  contactoReferidor: z.string().optional(),
-
-  telefonoLaboral: z.string().optional(),
-  direccionOficina: z.string().optional(),
-  abogadoContacto: z.string().optional(),
-}).superRefine((data, ctx) => {
-  const isPersona = data.tipoCliente === 'persona';
-  const isEmpresa = data.tipoCliente === 'empresa';
-  const isActivo = data.etapaComercial === 'activo';
-  const isPotencial = data.etapaComercial === 'potencial';
-
-  // Nombres/Apellidos
-  if (isPersona) {
-    if (!data.nombres?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Los nombres son requeridos", path: ["nombres"] });
-    if (!data.apellidoPaterno?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El apellido paterno es requerido", path: ["apellidoPaterno"] });
-  }
-
-  // Empresa
-  if (isEmpresa) {
-    if (!data.nombreEmpresa?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "La razón social o nombre de empresa es requerido", path: ["nombreEmpresa"] });
-    if (!data.representanteLegal?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El representante legal es requerido", path: ["representanteLegal"] });
-  }
-
-  // Email
-  if (isActivo && !data.email?.trim()) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El email es requerido para clientes activos", path: ["email"] });
-  }
-
-  // Direccion
-  if (isActivo || (isEmpresa && isPotencial)) {
-    if (!data.direccion?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "La dirección es requerida", path: ["direccion"] });
-    }
-  }
-
-  // Area Especialidad
-  if (isPotencial) {
-    if (!data.areaEspecialidad?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El área o especialidad es requerida para potenciales", path: ["areaEspecialidad"] });
-    }
-  }
-
-  // CI
-  if (isPersona && isActivo) {
-    if (!data.ci?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El CI es requerido para personas activas", path: ["ci"] });
-    }
-  }
-});
-
-export type ClienteFormValues = z.infer<typeof clienteSchema>;
+export type ClienteFormValues = ClienteInput;
 
 /* ── Props ───────────────────────────────────────────────────── */
 export interface ClienteFormProps {
@@ -114,18 +38,18 @@ export interface ClienteFormProps {
 }
 
 /* ── Primitive helpers ───────────────────────────────────────── */
-function Label({ children, req }: { children: React.ReactNode; req?: boolean }) {
+function Label({ children, req, htmlFor, id }: { children: React.ReactNode; req?: boolean; htmlFor?: string; id?: string }) {
   return (
-    <label className="text-base font-semibold text-gray-900 block mb-1.5">
+    <label id={id} htmlFor={htmlFor} className="text-base font-semibold text-gray-900 block mb-1.5">
       {children}{req && <span className="text-rose-500 ml-0.5">*</span>}
     </label>
   );
 }
 
-function FErr({ msg }: { msg?: string }) {
+function FErr({ msg, id }: { msg?: string; id?: string }) {
   if (!msg) return null;
   return (
-    <p className={css.fieldError + " flex items-center gap-1"}>
+    <p id={id} className={css.fieldError + " flex items-center gap-1"}>
       <AlertTriangle className="w-3 h-3 flex-shrink-0" />{msg}
     </p>
   );
@@ -138,7 +62,8 @@ const sel = "w-full text-base lg:text-lg px-4 py-3 rounded-xl border border-gray
 export function ClienteForm({ defaultValues, onSubmit, onCancel, isSubmitting }: ClienteFormProps) {
   const [mostrarExtra, setMostrarExtra] = useState(false);
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<ClienteFormValues>({
-    resolver: zodResolver(clienteSchema),
+    resolver: zodResolver(clienteInputSchema),
+    mode: "onChange",
     defaultValues: {
       tipoCliente: "persona",
       etapaComercial: "potencial",
@@ -164,7 +89,6 @@ export function ClienteForm({ defaultValues, onSubmit, onCancel, isSubmitting }:
     if (!isEmpresa) {
       setValue("nombreEmpresa", "");
       setValue("representanteLegal", "");
-      setValue("nit", "");
     }
     if (!isActivo) {
       setValue("email", "");
@@ -177,7 +101,6 @@ export function ClienteForm({ defaultValues, onSubmit, onCancel, isSubmitting }:
       setValue("direccion", "");
     }
     if (!isPotencial) {
-      setValue("areaEspecialidad", "");
     }
     if (!(isPersona && isActivo)) {
       setValue("ci", "");
@@ -190,12 +113,12 @@ export function ClienteForm({ defaultValues, onSubmit, onCancel, isSubmitting }:
   }, [isPersona, isEmpresa, isActivo, isPotencial, setValue]);
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
 
       {/* ── SELECCIÓN DE TIPO Y ETAPA ── */}
       <div className={css.stepGrid}>
-        <div className="space-y-2 md:col-span-2">
-          <Label req>Tipo de Cliente</Label>
+        <div className="space-y-2 md:col-span-2" role="radiogroup" aria-labelledby="cliente-tipo-label">
+          <Label id="cliente-tipo-label" req>Tipo de Cliente</Label>
           <div className={css.radioCardGroup}>
             <label className={`${css.radioCard} ${isPersona ? css.selected : ''}`}>
               <input
@@ -227,10 +150,12 @@ export function ClienteForm({ defaultValues, onSubmit, onCancel, isSubmitting }:
         </div>
 
         <div className="space-y-2 md:col-span-2">
-          <Label req>Etapa Comercial</Label>
-          <div className={css.etapaPillGroup}>
+          <Label id="cliente-etapa-label" req>Etapa Comercial</Label>
+          <div className={css.etapaPillGroup} role="radiogroup" aria-labelledby="cliente-etapa-label">
             <button
               type="button"
+              role="radio"
+              aria-checked={isActivo}
               className={`${css.etapaPill} ${isActivo ? css.activoPill : ''}`}
               onClick={() => setValue('etapaComercial', 'activo', { shouldValidate: true })}
             >
@@ -239,6 +164,8 @@ export function ClienteForm({ defaultValues, onSubmit, onCancel, isSubmitting }:
             </button>
             <button
               type="button"
+              role="radio"
+              aria-checked={isPotencial}
               className={`${css.etapaPill} ${isPotencial ? css.potencialPill : ''}`}
               onClick={() => setValue('etapaComercial', 'potencial', { shouldValidate: true })}
             >
@@ -258,18 +185,18 @@ export function ClienteForm({ defaultValues, onSubmit, onCancel, isSubmitting }:
         {isPersona && (
           <div className={css.conditionalFields} style={{ display: 'contents' }}>
             <div className="space-y-2 md:col-span-2">
-              <Label req>Nombres</Label>
-              <input type="text" placeholder="Ej. María Elena" className={`${inp} ${errors.nombres ? css.inputError : ''}`} {...register("nombres")} />
-              <FErr msg={errors.nombres?.message} />
+              <Label htmlFor="cliente-nombres" req>Nombres</Label>
+              <input id="cliente-nombres" type="text" maxLength={120} aria-invalid={!!errors.nombres} aria-describedby={errors.nombres ? "cliente-nombres-err" : undefined} placeholder="Ej. María Elena" className={`${inp} ${errors.nombres ? css.inputError : ''}`} {...register("nombres")} />
+              <FErr id="cliente-nombres-err" msg={errors.nombres?.message} />
             </div>
             <div className="space-y-2">
-              <Label req>Apellido Paterno</Label>
-              <input type="text" placeholder="Ej. García" className={`${inp} ${errors.apellidoPaterno ? css.inputError : ''}`} {...register("apellidoPaterno")} />
-              <FErr msg={errors.apellidoPaterno?.message} />
+              <Label htmlFor="cliente-apellido-paterno" req>Apellido Paterno</Label>
+              <input id="cliente-apellido-paterno" type="text" maxLength={120} aria-invalid={!!errors.apellidoPaterno} aria-describedby={errors.apellidoPaterno ? "cliente-ap-paterno-err" : undefined} placeholder="Ej. García" className={`${inp} ${errors.apellidoPaterno ? css.inputError : ''}`} {...register("apellidoPaterno")} />
+              <FErr id="cliente-ap-paterno-err" msg={errors.apellidoPaterno?.message} />
             </div>
             <div className="space-y-2">
-              <Label>Apellido Materno</Label>
-              <input type="text" placeholder="Ej. Soliz" className={inp} {...register("apellidoMaterno")} />
+              <Label htmlFor="cliente-apellido-materno">Apellido Materno</Label>
+              <input id="cliente-apellido-materno" type="text" maxLength={120} placeholder="Ej. Soliz" className={inp} {...register("apellidoMaterno")} />
             </div>
           </div>
         )}
@@ -278,48 +205,36 @@ export function ClienteForm({ defaultValues, onSubmit, onCancel, isSubmitting }:
         {isEmpresa && (
           <div className={css.conditionalFields} style={{ display: 'contents' }}>
             <div className="space-y-2 md:col-span-2">
-              <Label req>Nombre / Razón Social de Empresa</Label>
-              <input type="text" placeholder="Ej. Grupo XYZ S.A." className={`${inp} ${errors.nombreEmpresa ? css.inputError : ''}`} {...register("nombreEmpresa")} />
-              <FErr msg={errors.nombreEmpresa?.message} />
+              <Label htmlFor="cliente-nombre-empresa" req>Nombre / Razón Social de Empresa</Label>
+              <input id="cliente-nombre-empresa" type="text" maxLength={200} aria-invalid={!!errors.nombreEmpresa} aria-describedby={errors.nombreEmpresa ? "cliente-empresa-err" : undefined} placeholder="Ej. Grupo XYZ S.A." className={`${inp} ${errors.nombreEmpresa ? css.inputError : ''}`} {...register("nombreEmpresa")} />
+              <FErr id="cliente-empresa-err" msg={errors.nombreEmpresa?.message} />
             </div>
             <div className="space-y-2">
-              <Label>NIT</Label>
-              <input type="text" placeholder="Ej. 1234567890" className={inp} {...register("nit")} />
-            </div>
-            <div className="space-y-2">
-              <Label req>Representante Legal</Label>
-              <input type="text" placeholder="Ej. Juan Pérez" className={`${inp} ${errors.representanteLegal ? css.inputError : ''}`} {...register("representanteLegal")} />
-              <FErr msg={errors.representanteLegal?.message} />
+              <Label htmlFor="cliente-rep-legal" req>Representante Legal</Label>
+              <input id="cliente-rep-legal" type="text" maxLength={150} aria-invalid={!!errors.representanteLegal} aria-describedby={errors.representanteLegal ? "cliente-rep-legal-err" : undefined} placeholder="Ej. Juan Pérez" className={`${inp} ${errors.representanteLegal ? css.inputError : ''}`} {...register("representanteLegal")} />
+              <FErr id="cliente-rep-legal-err" msg={errors.representanteLegal?.message} />
             </div>
           </div>
         )}
 
         {/* Datos de Contacto */}
         <div className="space-y-2">
-          <Label req={isActivo}>Correo Electrónico</Label>
-          <input type="email" placeholder="Ej. correo@ejemplo.com" className={`${inp} ${errors.email ? css.inputError : ''}`} {...register("email")} />
-          <FErr msg={errors.email?.message} />
+          <Label htmlFor="cliente-email" req={isActivo}>Correo Electrónico</Label>
+          <input id="cliente-email" type="email" maxLength={254} aria-invalid={!!errors.email} aria-describedby={errors.email ? "cliente-email-err" : undefined} placeholder="Ej. correo@ejemplo.com" className={`${inp} ${errors.email ? css.inputError : ''}`} {...register("email")} />
+          <FErr id="cliente-email-err" msg={errors.email?.message} />
         </div>
 
         <div className="space-y-2">
-          <Label req>Teléfono / Celular</Label>
-          <input type="tel" placeholder="Ej. 70012345" className={`${inp} ${errors.telefono ? css.inputError : ''}`} {...register("telefono")} />
-          <FErr msg={errors.telefono?.message} />
+          <Label htmlFor="cliente-telefono" req>Teléfono / Celular</Label>
+          <input id="cliente-telefono" type="tel" maxLength={30} aria-invalid={!!errors.telefono} aria-describedby={errors.telefono ? "cliente-telefono-err" : undefined} placeholder="Ej. 70012345" className={`${inp} ${errors.telefono ? css.inputError : ''}`} {...register("telefono")} />
+          <FErr id="cliente-telefono-err" msg={errors.telefono?.message} />
         </div>
 
         {(isActivo || (isEmpresa && isPotencial)) && (
           <div className="space-y-2 md:col-span-2">
-            <Label req>Dirección de Domicilio / Oficina Principal</Label>
-            <textarea rows={2} placeholder="Ej. Av. Arce #2560" className={`${inp} resize-none ${errors.direccion ? css.inputError : ''}`} {...register("direccion")} />
-            <FErr msg={errors.direccion?.message} />
-          </div>
-        )}
-
-        {isPotencial && (
-          <div className="space-y-2 md:col-span-2">
-            <Label req>Área / Especialidad</Label>
-            <input type="text" placeholder="Ej. Minería, Comercio, Penal" className={`${inp} ${errors.areaEspecialidad ? css.inputError : ''}`} {...register("areaEspecialidad")} />
-            <FErr msg={errors.areaEspecialidad?.message} />
+            <Label htmlFor="cliente-direccion" req>Dirección de Domicilio / Oficina Principal</Label>
+            <textarea id="cliente-direccion" rows={2} maxLength={300} aria-invalid={!!errors.direccion} aria-describedby={errors.direccion ? "cliente-direccion-err" : undefined} placeholder="Ej. Av. Arce #2560" className={`${inp} resize-none ${errors.direccion ? css.inputError : ''}`} {...register("direccion")} />
+            <FErr id="cliente-direccion-err" msg={errors.direccion?.message} />
           </div>
         )}
 
@@ -331,36 +246,37 @@ export function ClienteForm({ defaultValues, onSubmit, onCancel, isSubmitting }:
           <div className="border-t border-gray-200 my-4" />
           <div className={css.stepGrid}>
             <div className="space-y-2">
-              <Label req>Cédula de Identidad</Label>
-              <input type="text" placeholder="Ej. 12345678" className={`${inp} ${errors.ci ? css.inputError : ''}`} {...register("ci")} />
-              <FErr msg={errors.ci?.message} />
+              <Label htmlFor="cliente-ci" req>Cédula de Identidad</Label>
+              <input id="cliente-ci" type="text" maxLength={32} aria-invalid={!!errors.ci} aria-describedby={errors.ci ? "cliente-ci-err" : undefined} placeholder="Ej. 12345678" className={`${inp} ${errors.ci ? css.inputError : ''}`} {...register("ci")} />
+              <FErr id="cliente-ci-err" msg={errors.ci?.message} />
             </div>
             <div className="space-y-2">
-              <Label>Expedido</Label>
-              <select className={sel} {...register("expedido")}>
+              <Label htmlFor="cliente-expedido">Expedido</Label>
+              <select id="cliente-expedido" className={sel} {...register("expedido")}>
                 <option value="">Seleccione</option>
                 {DEPARTAMENTOS.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
               </select>
             </div>
 
             <div className="space-y-2">
-              <Label>Fecha de Nacimiento</Label>
-              <input type="date" className={inp} {...register("fechaNacimiento")} />
+              <Label htmlFor="cliente-fecha-nac">Fecha de Nacimiento</Label>
+              <input id="cliente-fecha-nac" type="date" aria-invalid={!!errors.fechaNacimiento} aria-describedby={errors.fechaNacimiento ? "cliente-fecha-nac-err" : undefined} className={inp} {...register("fechaNacimiento")} />
+              <FErr id="cliente-fecha-nac-err" msg={errors.fechaNacimiento?.message} />
             </div>
             <div className="space-y-2">
-              <Label>Nacionalidad</Label>
-              <input type="text" className={inp} {...register("nacionalidad")} />
+              <Label htmlFor="cliente-nacionalidad">Nacionalidad</Label>
+              <input id="cliente-nacionalidad" type="text" maxLength={100} className={inp} {...register("nacionalidad")} />
             </div>
             <div className="space-y-2">
-              <Label>Estado Civil</Label>
-              <select className={sel} {...register("estadoCivil")}>
+              <Label htmlFor="cliente-estado-civil">Estado Civil</Label>
+              <select id="cliente-estado-civil" className={sel} {...register("estadoCivil")}>
                 <option value="">Seleccione</option>
                 {ESTADOS_CIVILES.map(ec => <option key={ec.value} value={ec.value}>{ec.label}</option>)}
               </select>
             </div>
             <div className="space-y-2">
-              <Label>Profesión / Ocupación</Label>
-              <input type="text" className={inp} {...register("profesion")} />
+              <Label htmlFor="cliente-profesion">Profesión / Ocupación</Label>
+              <input id="cliente-profesion" type="text" maxLength={120} className={inp} {...register("profesion")} />
             </div>
           </div>
         </>
@@ -371,6 +287,7 @@ export function ClienteForm({ defaultValues, onSubmit, onCancel, isSubmitting }:
         <div className="border-t border-gray-200 mt-6 pt-6">
           <button
             type="button"
+            aria-expanded={mostrarExtra}
             onClick={() => setMostrarExtra(!mostrarExtra)}
             className="flex items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors focus:outline-none"
           >
@@ -382,21 +299,22 @@ export function ClienteForm({ defaultValues, onSubmit, onCancel, isSubmitting }:
             <div className="mt-4 space-y-6 animate-in fade-in slide-in-from-top-2 duration-200">
               <div className={css.stepGrid}>
                 <div className="space-y-2">
-                  <Label>Referido por</Label>
-                  <input type="text" className={inp} {...register("referidoPor")} />
+                  <Label htmlFor="cliente-referido-por">Referido por</Label>
+                  <input id="cliente-referido-por" type="text" maxLength={150} className={inp} {...register("referidoPor")} />
                 </div>
                 <div className="space-y-2">
-                  <Label>Contacto del Referidor</Label>
-                  <input type="text" className={inp} {...register("contactoReferidor")} />
+                  <Label htmlFor="cliente-contacto-ref">Contacto del Referidor</Label>
+                  <input id="cliente-contacto-ref" type="text" maxLength={150} className={inp} {...register("contactoReferidor")} />
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Teléfono Laboral (Alternativo)</Label>
-                  <input type="tel" className={inp} {...register("telefonoLaboral")} />
+                  <Label htmlFor="cliente-tel-laboral">Teléfono Laboral (Alternativo)</Label>
+                  <input id="cliente-tel-laboral" type="tel" maxLength={30} aria-invalid={!!errors.telefonoLaboral} aria-describedby={errors.telefonoLaboral ? "cliente-tel-laboral-err" : undefined} className={inp} {...register("telefonoLaboral")} />
+                  <FErr id="cliente-tel-laboral-err" msg={errors.telefonoLaboral?.message} />
                 </div>
                 <div className="space-y-2">
-                  <Label>Dirección de Oficina (Alternativa)</Label>
-                  <input type="text" className={inp} {...register("direccionOficina")} />
+                  <Label htmlFor="cliente-dir-oficina">Dirección de Oficina (Alternativa)</Label>
+                  <input id="cliente-dir-oficina" type="text" maxLength={300} className={inp} {...register("direccionOficina")} />
                 </div>
               </div>
             </div>

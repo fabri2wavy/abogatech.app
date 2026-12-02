@@ -24,10 +24,11 @@ function formatearFechaHora(fecha: Date): string {
 /* ── Props ─────────────────────────────────────────────────── */
 interface InformesTabProps {
   expedienteId: string;
+  soloLectura?: boolean;
 }
 
 /* ── Componente ────────────────────────────────────────────── */
-export default function InformesTab({ expedienteId }: InformesTabProps) {
+export default function InformesTab({ expedienteId, soloLectura = false }: InformesTabProps) {
   const [entradas, setEntradas] = useState<EntradaBitacora[]>([]);
   const [cargando, setCargando] = useState(true);
   const [contenido, setContenido] = useState("");
@@ -102,9 +103,12 @@ export default function InformesTab({ expedienteId }: InformesTabProps) {
     <div className="space-y-6">
 
       {/* ═══════════ ÁREA DE PUBLICACIÓN ═══════════ */}
+      {!soloLectura && (
       <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-5">
         <textarea
           id="bitacora-nueva-nota"
+          aria-label="Nueva actualización del caso"
+          maxLength={4000}
           value={contenido}
           onChange={(e) => setContenido(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -124,6 +128,7 @@ export default function InformesTab({ expedienteId }: InformesTabProps) {
             <button
               type="button"
               role="switch"
+              aria-label="Visible para el cliente"
               aria-checked={visibleCliente}
               onClick={() => setVisibleCliente(!visibleCliente)}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full
@@ -170,10 +175,11 @@ export default function InformesTab({ expedienteId }: InformesTabProps) {
           Ctrl + Enter para publicar rápidamente
         </p>
       </div>
+      )}
 
       {/* ═══════════ ERROR ═══════════ */}
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       )}

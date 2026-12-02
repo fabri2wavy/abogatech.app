@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   Users,
   Plus,
   MoreHorizontal,
-  Briefcase,
   Shield,
   Pencil,
   Trash2,
@@ -15,14 +14,15 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { MiembroEquipo } from "@/domain/entities/MiembroEquipo";
-import { obtenerEquipo } from "@/infrastructure/repositories/equipoRepository";
+import { obtenerPaginaEquipo } from "@/infrastructure/repositories/equipoRepository";
 import { obtenerPerfilActual } from "@/infrastructure/repositories/usuarioRepository";
 import {
-  registrarNuevoMiembro,
+  invitarNuevoMiembro,
   actualizarMiembroAction,
   eliminarMiembroAction,
 } from "@/infrastructure/actions/equipoActions";
 import { Button } from "@/components/ui/Button";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 
 /* ══════════════════════════════════════════════════════════════
    HELPERS: Configuración visual de Badges
@@ -107,7 +107,6 @@ const FORM_INIT = {
   apellidoPaterno: "",
   apellidoMaterno: "",
   email: "",
-  password: "",
   telefono: "",
   rol: "abogado",
   cargo: "",
@@ -122,7 +121,6 @@ type ErroresForm = {
   nombres?: string;
   apellidoPaterno?: string;
   email?: string;
-  password?: string;
   rol?: string;
   cargo?: string;
 };
@@ -137,6 +135,12 @@ export default function EquipoPage() {
   const [verificando, setVerificando] = useState(true);
   const [cargando, setCargando] = useState(true);
   const [equipo, setEquipo] = useState<MiembroEquipo[]>([]);
+  const [pagina, setPagina] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroBusqueda, setFiltroBusqueda] = useState('');
+  const [busquedaDisponible, setBusquedaDisponible] = useState(true);
+  const solicitud = useRef(0);
   const [error, setError] = useState<string | null>(null);
 
   /* ── Estado de UI ───────────────────────────────────────────── */
@@ -152,6 +156,8 @@ export default function EquipoPage() {
   const [enviando, setEnviando] = useState(false);
   const [errorFormGlobal, setErrorFormGlobal] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+  const formModalRef = useModalDialog(mostrarModal, () => setMostrarModal(false), { disabled: enviando });
+  const deleteDialogRef = useModalDialog(mostrarAlertDialog && !!miembroAEliminar, () => setMostrarAlertDialog(false), { disabled: isDeleting });
   const [toast, setToast] = useState<{
     type: "success" | "error";
     msg: string;
@@ -165,20 +171,35 @@ export default function EquipoPage() {
   }, [toast]);
 
   /* ── Inicialización ─────────────────────────────────────────── */
-  async function cargarEquipo() {
+  const cargarEquipo = useCallback(async () => {
+    const request = ++solicitud.current;
+    setCargando(true); setError(null);
     try {
-      const data = await obtenerEquipo();
-      setEquipo(data);
+      const data = await obtenerPaginaEquipo(pagina, filtroBusqueda);
+      if (request !== solicitud.current) return;
+      setEquipo(data.miembros); setTotal(data.total); setBusquedaDisponible(data.busquedaDisponible);
+      const ultima = Math.max(1, Math.ceil(data.total / data.porPagina));
+      if (pagina > ultima) setPagina(ultima);
     } catch (err) {
+      if (request !== solicitud.current) return;
       setError(
         err instanceof Error
           ? err.message
           : "Ocurrió un error al cargar el equipo.",
       );
     } finally {
-      setCargando(false);
+      if (request === solicitud.current) setCargando(false);
     }
-  }
+  }, [pagina, filtroBusqueda]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => { setPagina(1); setFiltroBusqueda(busqueda); }, 250);
+    return () => clearTimeout(timer);
+  }, [busqueda]);
+  useEffect(() => {
+    if (!verificando) void cargarEquipo();
+    return () => { solicitud.current++; };
+  }, [cargarEquipo, verificando]);
 
   useEffect(() => {
     let cancelado = false;
@@ -190,9 +211,8 @@ export default function EquipoPage() {
       }
       if (cancelado) return;
       setVerificando(false);
-      await cargarEquipo();
     }
-    inicializar();
+    inicializar().catch(() => { if (!cancelado) { setError('No se pudieron verificar tus permisos. Recarga la página.'); setVerificando(false); } });
     return () => {
       cancelado = true;
     };
@@ -214,7 +234,6 @@ export default function EquipoPage() {
       apellidoPaterno: miembro.apellidoPaterno,
       apellidoMaterno: miembro.apellidoMaterno,
       email: miembro.email || "",
-      password: "", // No se precarga en edición
       telefono: miembro.telefono || "",
       rol: miembro.rol,
       cargo: miembro.cargo,
@@ -239,9 +258,9 @@ export default function EquipoPage() {
   const validarFormulario = (): boolean => {
     const nuevosErrores: ErroresForm = {};
 
-    if (!formData.nombres.trim())
+    if (miembroSeleccionado && !formData.nombres.trim())
       nuevosErrores.nombres = "Los nombres son obligatorios.";
-    if (!formData.apellidoPaterno.trim())
+    if (miembroSeleccionado && !formData.apellidoPaterno.trim())
       nuevosErrores.apellidoPaterno = "El apellido paterno es obligatorio.";
 
     // Validaciones exclusivas de creación
@@ -251,16 +270,10 @@ export default function EquipoPage() {
       } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
         nuevosErrores.email = "Ingresa un correo electrónico válido.";
       }
-      if (!formData.password.trim()) {
-        nuevosErrores.password = "La contraseña temporal es obligatoria.";
-      } else if (formData.password.trim().length < 6) {
-        nuevosErrores.password =
-          "La contraseña debe tener al menos 6 caracteres.";
-      }
     }
 
     if (!formData.rol) nuevosErrores.rol = "Selecciona un rol.";
-    if (!formData.cargo.trim())
+    if (miembroSeleccionado && !formData.cargo.trim())
       nuevosErrores.cargo = "El cargo es obligatorio.";
 
     setErroresForm(nuevosErrores);
@@ -322,20 +335,13 @@ export default function EquipoPage() {
       }
     } else {
       // MODO CREACIÓN
-      const result = await registrarNuevoMiembro({
-        nombres: formData.nombres.trim(),
-        apellidoPaterno: formData.apellidoPaterno.trim(),
-        apellidoMaterno: formData.apellidoMaterno.trim(),
-        email: formData.email.trim() || null,
-        password: formData.password.trim(),
-        telefono: formData.telefono.trim() || null,
-        rol: formData.rol,
-        cargo: formData.cargo.trim(),
-        especialidad: formData.especialidad.trim() || null,
+      const result = await invitarNuevoMiembro({
+        email: formData.email,
+        rol: formData.rol as Exclude<MiembroEquipo["rol"], "cliente">,
       });
 
       if (result.success) {
-        setToast({ type: "success", msg: "Miembro registrado correctamente." });
+        setToast({ type: "success", msg: "Supabase aceptó la solicitud de invitación. El miembro aparecerá cuando la acepte." });
         cerrarModal();
         await cargarEquipo();
         router.refresh();
@@ -389,6 +395,7 @@ export default function EquipoPage() {
       {toast && (
         <div className="fixed top-4 right-4 z-50 animate-in slide-in-from-top-2 fade-in duration-300">
           <div
+            role={toast.type === 'error' ? 'alert' : 'status'}
             className={`px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center gap-2 min-w-[280px] max-w-[420px] ${
               toast.type === "success"
                 ? "bg-emerald-50 border-emerald-200 text-emerald-800"
@@ -401,6 +408,7 @@ export default function EquipoPage() {
             {toast.msg}
             <button
               onClick={() => setToast(null)}
+              aria-label="Cerrar notificación"
               className="ml-auto text-gray-400 hover:text-gray-600 transition-colors shrink-0"
             >
               ✕
@@ -425,8 +433,13 @@ export default function EquipoPage() {
       </div>
 
       {/* ── Error global ──────────────────────────────────────── */}
+      <div className="space-y-2">
+        <label htmlFor="equipo-busqueda" className="block text-sm font-medium">Buscar por nombre, cargo o especialidad</label>
+        <input id="equipo-busqueda" type="search" maxLength={120} value={busqueda} disabled={!busquedaDisponible} onChange={e => setBusqueda(e.target.value)} className={INPUT} />
+        {!busquedaDisponible && <p role="status" className="text-sm text-[var(--color-text-muted)]">La búsqueda no está disponible por el momento. Puedes consultar las páginas del directorio.</p>}
+      </div>
       {error && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 flex gap-3 text-red-800 text-sm font-medium">
+        <div role="alert" className="p-4 rounded-xl bg-red-50 border border-red-200 flex gap-3 text-red-800 text-sm font-medium">
           <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
           {error}
         </div>
@@ -475,11 +488,10 @@ export default function EquipoPage() {
                     />
                   </div>
                   <h3 className="text-sm font-semibold text-gray-900 mb-1">
-                    No hay miembros registrados
+                    {filtroBusqueda ? 'No hay coincidencias' : 'No hay miembros registrados'}
                   </h3>
                   <p className="text-sm text-gray-500 mb-6 max-w-sm mx-auto">
-                    Registra al primer miembro de tu equipo legal para comenzar
-                    a gestionar la firma.
+                    {filtroBusqueda ? 'Prueba otro nombre, cargo o especialidad.' : 'Invita al primer miembro de tu equipo legal para comenzar a gestionar la firma.'}
                   </p>
                   <Button variant="primary" onClick={abrirModalCrear}>
                     <Plus className="w-4 h-4 mr-1.5" /> Añadir Miembro
@@ -502,6 +514,11 @@ export default function EquipoPage() {
           </tbody>
         </table>
       </div>
+      <nav aria-label="Páginas del equipo" className="flex flex-wrap items-center gap-3">
+        <p role="status" className="text-sm text-[var(--color-text-muted)]">{total} miembros · Página {pagina} de {Math.max(1, Math.ceil(total / 25))}</p>
+        <Button variant="secondary" disabled={cargando || pagina <= 1} onClick={() => { setCargando(true); setPagina(p => p - 1); }}>Anterior</Button>
+        <Button variant="secondary" disabled={cargando || pagina * 25 >= total} onClick={() => { setCargando(true); setPagina(p => p + 1); }}>Siguiente</Button>
+      </nav>
 
       {/* ═══════════════════════════════════════════════════════════
           MODAL: CREAR / EDITAR MIEMBRO
@@ -509,12 +526,17 @@ export default function EquipoPage() {
       {mostrarModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-6">
           <div
-            className="relative w-full max-w-3xl bg-white rounded-xl shadow-2xl flex flex-col max-h-[90vh]"
+            ref={formModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="equipo-modal-titulo"
+            tabIndex={-1}
+            className="relative w-full max-w-3xl bg-white rounded-xl shadow-2xl flex flex-col max-h-[90vh] focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className="px-6 py-4 flex items-center justify-between border-b border-gray-100">
-              <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+              <h3 id="equipo-modal-titulo" className="text-xl font-bold text-gray-900 flex items-center gap-2">
                 {miembroSeleccionado ? (
                   <Pencil className="w-5 h-5 text-blue-600" />
                 ) : (
@@ -525,7 +547,10 @@ export default function EquipoPage() {
                   : "Registrar Nuevo Miembro"}
               </h3>
               <button
+                type="button"
                 onClick={cerrarModal}
+                disabled={enviando}
+                aria-label="Cerrar modal"
                 className="text-gray-400 hover:text-gray-900 text-2xl leading-none"
               >
                 &times;
@@ -535,10 +560,11 @@ export default function EquipoPage() {
             {/* Form */}
             <form
               onSubmit={handleGuardarMiembro}
+              noValidate
               className="flex-1 overflow-y-auto p-6 space-y-6"
             >
               {errorFormGlobal && (
-                <div className="p-4 rounded-xl bg-rose-50 border border-rose-100 flex gap-3 text-rose-800 text-sm font-medium">
+                <div role="alert" className="p-4 rounded-xl bg-rose-50 border border-rose-100 flex gap-3 text-rose-800 text-sm font-medium">
                   <AlertCircle className="w-5 h-5 flex-shrink-0" />
                   {errorFormGlobal}
                 </div>
@@ -550,19 +576,23 @@ export default function EquipoPage() {
                   Identidad y Contacto
                 </h4>
 
-                <div className="space-y-1">
+                {miembroSeleccionado && <>
+                  <div className="space-y-1">
                   <label htmlFor="nombres" className={LABEL}>
                     Nombres <span className="text-red-400">*</span>
                   </label>
                   <input
                     id="nombres"
                     type="text"
+                    maxLength={120}
+                    aria-invalid={!!erroresForm.nombres}
+                    aria-describedby={erroresForm.nombres ? "nombres-error" : undefined}
                     className={inputClass("nombres")}
                     value={formData.nombres}
                     onChange={(e) => actualizarCampo("nombres", e.target.value)}
                   />
                   {erroresForm.nombres && (
-                    <p className="text-xs text-red-500 mt-1">
+                    <p id="nombres-error" role="alert" className="text-xs text-red-500 mt-1">
                       {erroresForm.nombres}
                     </p>
                   )}
@@ -576,6 +606,9 @@ export default function EquipoPage() {
                     <input
                       id="apellidoPaterno"
                       type="text"
+                      maxLength={120}
+                      aria-invalid={!!erroresForm.apellidoPaterno}
+                      aria-describedby={erroresForm.apellidoPaterno ? "apellidoPaterno-error" : undefined}
                       className={inputClass("apellidoPaterno")}
                       value={formData.apellidoPaterno}
                       onChange={(e) =>
@@ -583,7 +616,7 @@ export default function EquipoPage() {
                       }
                     />
                     {erroresForm.apellidoPaterno && (
-                      <p className="text-xs text-red-500 mt-1">
+                      <p id="apellidoPaterno-error" role="alert" className="text-xs text-red-500 mt-1">
                         {erroresForm.apellidoPaterno}
                       </p>
                     )}
@@ -595,6 +628,7 @@ export default function EquipoPage() {
                     <input
                       id="apellidoMaterno"
                       type="text"
+                      maxLength={120}
                       className={INPUT}
                       value={formData.apellidoMaterno}
                       onChange={(e) =>
@@ -603,22 +637,24 @@ export default function EquipoPage() {
                     />
                   </div>
                 </div>
+                </>}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
+                  {miembroSeleccionado && <div className="space-y-1">
                     <label htmlFor="telefono" className={LABEL}>
                       Teléfono / Celular
                     </label>
                     <input
                       id="telefono"
                       type="tel"
+                      maxLength={30}
                       className={INPUT}
                       value={formData.telefono}
                       onChange={(e) =>
                         actualizarCampo("telefono", e.target.value)
                       }
                     />
-                  </div>
+                  </div>}
                   {!miembroSeleccionado && (
                     <div className="space-y-1">
                       <label htmlFor="email" className={LABEL}>
@@ -628,6 +664,9 @@ export default function EquipoPage() {
                       <input
                         id="email"
                         type="email"
+                        maxLength={254}
+                        aria-invalid={!!erroresForm.email}
+                        aria-describedby={erroresForm.email ? "email-error" : undefined}
                         className={inputClass("email")}
                         value={formData.email}
                         onChange={(e) =>
@@ -635,7 +674,7 @@ export default function EquipoPage() {
                         }
                       />
                       {erroresForm.email && (
-                        <p className="text-xs text-red-500 mt-1">
+                        <p id="email-error" role="alert" className="text-xs text-red-500 mt-1">
                           {erroresForm.email}
                         </p>
                       )}
@@ -643,29 +682,7 @@ export default function EquipoPage() {
                   )}
                 </div>
 
-                {!miembroSeleccionado && (
-                  <div className="space-y-1">
-                    <label htmlFor="password" className={LABEL}>
-                      Contraseña Temporal{" "}
-                      <span className="text-red-400">*</span>
-                    </label>
-                    <input
-                      id="password"
-                      type="password"
-                      placeholder="Mín. 6 caracteres"
-                      className={inputClass("password")}
-                      value={formData.password}
-                      onChange={(e) =>
-                        actualizarCampo("password", e.target.value)
-                      }
-                    />
-                    {erroresForm.password && (
-                      <p className="text-xs text-red-500 mt-1">
-                        {erroresForm.password}
-                      </p>
-                    )}
-                  </div>
-                )}
+                {!miembroSeleccionado && <p className="text-sm text-gray-600">El nuevo miembro definirá su contraseña desde el enlace de invitación.</p>}
               </div>
 
               {/* Sección 2 */}
@@ -681,6 +698,8 @@ export default function EquipoPage() {
                     </label>
                     <select
                       id="rol"
+                      aria-invalid={!!erroresForm.rol}
+                      aria-describedby={erroresForm.rol ? "rol-error" : undefined}
                       className={inputClass("rol")}
                       value={formData.rol}
                       onChange={(e) => actualizarCampo("rol", e.target.value)}
@@ -692,44 +711,48 @@ export default function EquipoPage() {
                       ))}
                     </select>
                     {erroresForm.rol && (
-                      <p className="text-xs text-red-500 mt-1">
+                      <p id="rol-error" role="alert" className="text-xs text-red-500 mt-1">
                         {erroresForm.rol}
                       </p>
                     )}
                   </div>
-                  <div className="space-y-1">
+                  {miembroSeleccionado && <div className="space-y-1">
                     <label htmlFor="cargo" className={LABEL}>
                       Cargo <span className="text-red-400">*</span>
                     </label>
                     <input
                       id="cargo"
                       type="text"
+                      maxLength={120}
+                      aria-invalid={!!erroresForm.cargo}
+                      aria-describedby={erroresForm.cargo ? "cargo-error" : undefined}
                       className={inputClass("cargo")}
                       value={formData.cargo}
                       onChange={(e) => actualizarCampo("cargo", e.target.value)}
                     />
                     {erroresForm.cargo && (
-                      <p className="text-xs text-red-500 mt-1">
+                      <p id="cargo-error" role="alert" className="text-xs text-red-500 mt-1">
                         {erroresForm.cargo}
                       </p>
                     )}
-                  </div>
+                  </div>}
                 </div>
 
-                <div className="space-y-1">
+                {miembroSeleccionado && <div className="space-y-1">
                   <label htmlFor="especialidad" className={LABEL}>
                     Especialidad
                   </label>
                   <input
                     id="especialidad"
                     type="text"
+                    maxLength={150}
                     className={INPUT}
                     value={formData.especialidad}
                     onChange={(e) =>
                       actualizarCampo("especialidad", e.target.value)
                     }
                   />
-                </div>
+                </div>}
               </div>
 
               {/* Acciones */}
@@ -746,7 +769,7 @@ export default function EquipoPage() {
                   <CheckCircle2 className="w-4 h-4 mr-1.5" />
                   {miembroSeleccionado
                     ? "Guardar Cambios"
-                    : "Registrar Miembro"}
+                    : "Enviar Invitación"}
                 </Button>
               </div>
             </form>
@@ -760,7 +783,12 @@ export default function EquipoPage() {
       {mostrarAlertDialog && miembroAEliminar && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
           <div
-            className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in-95 duration-200"
+            ref={deleteDialogRef}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="equipo-eliminar-titulo"
+            tabIndex={-1}
+            className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in-95 duration-200 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex flex-col items-center text-center space-y-4">
@@ -768,7 +796,7 @@ export default function EquipoPage() {
                 <Trash2 className="w-8 h-8" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                <h3 id="equipo-eliminar-titulo" className="text-xl font-bold text-gray-900 mb-2">
                   ¿Eliminar miembro del equipo?
                 </h3>
                 <p className="text-sm text-gray-500">

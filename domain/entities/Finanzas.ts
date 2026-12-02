@@ -11,6 +11,16 @@ export type MonedaHonorario = "BS" | "USD";
 
 export type EstadoCuota = "pendiente" | "pagado" | "atrasado" | "cancelado";
 
+export type MetodoPago =
+  | "efectivo"
+  | "transferencia"
+  | "deposito"
+  | "tarjeta"
+  | "cheque"
+  | "otro";
+
+export type EstadoPago = "registrado" | "anulado";
+
 /* ══════════════════════════════════════════════════════════════
    Entidad: Honorario — adaptación de `public.fee_agreements`
    ══════════════════════════════════════════════════════════════ */
@@ -68,10 +78,28 @@ export interface GastoExpediente {
    para la vista del expediente (agrupa las 3 entidades).
    ══════════════════════════════════════════════════════════════ */
 
+export interface PagoRegistrado {
+  id: string;
+  expedienteId: string;
+  cuotaId: string | null;
+  cuotaDescripcion: string | null;
+  monto: number;
+  moneda: MonedaHonorario;
+  metodo: MetodoPago;
+  estado: EstadoPago;
+  fechaPago: string;
+  referencia: string | null;
+  observaciones: string | null;
+  registradoPorNombre: string;
+  anuladoAt: string | null;
+  creadoEn: string;
+}
+
 export interface EstadoCuentaExpediente {
   honorario: Honorario | null;
   cuotas: CuotaPago[];
   gastos: GastoExpediente[];
+  pagos?: PagoRegistrado[];
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -84,6 +112,16 @@ export type CreateHonorarioDTO = Omit<Honorario, "id" | "creadoEn">;
 export type CreateCuotaDTO = Omit<CuotaPago, "id" | "honorarioId" | "creadoEn">;
 
 export type CreateGastoDTO = Omit<GastoExpediente, "id" | "creadoEn">;
+
+export interface CreatePagoDTO {
+  expedienteId: string;
+  cuotaId: string;
+  monto: number;
+  metodo: MetodoPago;
+  fechaPago: string;
+  referencia?: string | null;
+  observaciones?: string | null;
+}
 
 /* ══════════════════════════════════════════════════════════════
    Reporte Financiero Global — Dashboard de dirección

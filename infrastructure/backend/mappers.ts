@@ -8,6 +8,7 @@ export function mapClient(r: Rows["clients"]): Cliente {
     nombreCompleto:
       r.tipo === "empresa" ? r.nombre_empresa || fullName(r) : fullName(r),
     rol: "cliente",
+    portalHabilitado: Boolean(r.portal_user_id),
     email: r.email ?? "",
     telefono: r.telefono ?? "",
     tipoCliente: r.tipo as Cliente["tipoCliente"],

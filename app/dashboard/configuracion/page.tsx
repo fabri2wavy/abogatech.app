@@ -20,6 +20,7 @@ import {
   eliminarConfiguracion,
 } from "@/infrastructure/repositories/configuracionRepository";
 import { obtenerPerfilActual } from "@/infrastructure/repositories/usuarioRepository";
+import { MATERIAS_BASE } from "@/components/casos/ExpedienteForm";
 import { ToastContainer, useToasts } from "@/components/ui/Toast";
 
 /* ══════════════════════════════════════════════════════════════
@@ -134,10 +135,12 @@ function QuickAddForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex items-center gap-2 mt-3">
+    <form noValidate onSubmit={handleSubmit} className="flex items-center gap-2 mt-3">
       <input
         type="text"
+        maxLength={120}
         placeholder="Agregar nuevo valor..."
+        aria-label={`Nuevo valor de ${categoria}`}
         value={valor}
         onChange={(e) => setValor(e.target.value)}
         disabled={guardando}
@@ -152,6 +155,7 @@ function QuickAddForm({
                    bg-[var(--color-brand)] text-white hover:bg-[var(--color-brand-dark)]
                    transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
         title="Agregar"
+        aria-label={`Agregar valor de ${categoria}`}
       >
         {guardando ? (
           <Loader2 className="w-4 h-4 animate-spin" />
@@ -170,18 +174,23 @@ function QuickAddForm({
 function ConfigCategoryCard({
   categoriaConfig,
   items,
+  baseValues = [],
   onAdded,
   onDeleted,
   onToast,
 }: {
   categoriaConfig: (typeof CATEGORIAS)[number];
   items: ConfiguracionGlobal[];
+  baseValues?: string[];
   onAdded: (item: ConfiguracionGlobal) => void;
   onDeleted: (id: string) => void;
   onToast: (v: "success" | "error", msg: string) => void;
 }) {
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   const Icon = categoriaConfig.icon;
+  const baseLower = new Set(baseValues.map((v) => v.toLowerCase()));
+  const customItems = items.filter((i) => !baseLower.has(i.valor.toLowerCase()));
+  const totalCount = baseValues.length + customItems.length;
 
   async function handleEliminar(item: ConfiguracionGlobal) {
     setEliminandoId(item.id);
@@ -216,32 +225,44 @@ function ConfigCategoryCard({
           </p>
         </div>
         <span className="text-xs font-semibold text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
-          {items.length}
+          {totalCount}
         </span>
       </div>
 
       {/* Value List */}
       <div className="px-5 py-3">
-        {items.length === 0 ? (
+        {totalCount === 0 ? (
           <p className="text-xs text-gray-400 italic py-2">
             No hay valores configurados.
           </p>
         ) : (
           <ul className="divide-y divide-gray-100">
-            {items.map((item) => (
+            {baseValues.map((valor) => (
+              <li
+                key={`base-${valor}`}
+                className="flex items-center justify-between py-1.5"
+              >
+                <span className="text-sm text-gray-700">{valor}</span>
+                <span className="text-[11px] font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded">
+                  Predefinida
+                </span>
+              </li>
+            ))}
+            {customItems.map((item) => (
               <li
                 key={item.id}
                 className="flex items-center justify-between py-1.5 group"
               >
                 <span className="text-sm text-gray-700">{item.valor}</span>
                 <button
+                  type="button"
                   onClick={() => handleEliminar(item)}
                   disabled={eliminandoId === item.id}
-                  className="w-6 h-6 inline-flex items-center justify-center rounded text-gray-300
+                  className="w-6 h-6 inline-flex items-center justify-center rounded text-gray-400
                              hover:text-red-500 hover:bg-red-50 transition-colors
-                             opacity-0 group-hover:opacity-100 focus:opacity-100
                              disabled:opacity-50"
                   title={`Eliminar "${item.valor}"`}
+                  aria-label={`Eliminar "${item.valor}"`}
                 >
                   {eliminandoId === item.id ? (
                     <Loader2 className="w-3 h-3 animate-spin" />
@@ -257,7 +278,7 @@ function ConfigCategoryCard({
         {/* Quick Add */}
         <QuickAddForm
           categoria={categoriaConfig.key}
-          existingValues={items.map((i) => i.valor)}
+          existingValues={[...baseValues, ...customItems.map((i) => i.valor)]}
           onAdded={onAdded}
           onToast={onToast}
         />
@@ -403,6 +424,12 @@ export default function ConfiguracionPage() {
 
   /* ── Categoría activa ───────────────────────────────────────── */
   const categoriaActiva = CATEGORIAS.find((c) => c.key === tabActiva)!;
+  const materiasBaseSet = new Set(MATERIAS_BASE.map((m) => m.toLowerCase()));
+  const countByCategoria = (key: CategoriaKey) =>
+    key === "materia"
+      ? MATERIAS_BASE.length +
+        datos.materia.filter((i) => !materiasBaseSet.has(i.valor.toLowerCase())).length
+      : datos[key].length;
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500">
@@ -441,7 +468,7 @@ export default function ConfiguracionPage() {
                     : "bg-gray-200 text-gray-400"
                 }`}
               >
-                {datos[cat.key].length}
+                {countByCategoria(cat.key)}
               </span>
             </button>
           );
@@ -467,6 +494,7 @@ export default function ConfiguracionPage() {
         <ConfigCategoryCard
           categoriaConfig={categoriaActiva}
           items={datos[tabActiva]}
+          baseValues={tabActiva === "materia" ? MATERIAS_BASE : []}
           onAdded={(item) => handleAdded(tabActiva, item)}
           onDeleted={(id) => handleDeleted(tabActiva, id)}
           onToast={addToast}

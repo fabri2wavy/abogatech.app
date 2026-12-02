@@ -2,18 +2,14 @@
 
 import { useState, useRef, useEffect } from 'react';
 
-interface Props {
-    abogadoId: string;
-    nombreAbogado?: string;
-}
-
-export default function WidgetAsistente({ abogadoId, nombreAbogado }: Props) {
+export default function WidgetAsistente() {
     const [abierto, setAbierto] = useState(false);
     const [mensajes, setMensajes] = useState<{ rol: string; contenido: string }[]>([]);
     const [input, setInput] = useState('');
     const [cargando, setCargando] = useState(false);
     const [archivoBase64, setArchivoBase64] = useState<string | null>(null);
     const [nombreArchivo, setNombreArchivo] = useState('');
+    const envioEnCurso = useRef(false);
 
     const scrollRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -35,12 +31,18 @@ export default function WidgetAsistente({ abogadoId, nombreAbogado }: Props) {
     const manejarArchivo = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file && file.type === 'application/pdf') {
+            if (file.size > 5 * 1024 * 1024) {
+                setMensajes((prev) => [...prev, { rol: 'ia', contenido: 'El PDF supera el límite de 5 MB.' }]);
+                e.target.value = '';
+                return;
+            }
             setNombreArchivo(file.name);
             const reader = new FileReader();
             reader.onloadend = () => {
                 const base64String = (reader.result as string).split(',')[1];
                 setArchivoBase64(base64String);
             };
+            reader.onerror = () => setMensajes((prev) => [...prev, { rol: 'ia', contenido: 'No se pudo leer el PDF.' }]);
             reader.readAsDataURL(file);
         } else {
             alert('Por favor, sube solo archivos PDF.');
@@ -56,7 +58,8 @@ export default function WidgetAsistente({ abogadoId, nombreAbogado }: Props) {
 
     const enviarMensaje = async (e: React.FormEvent) => {
         e.preventDefault();
-        if ((!input.trim() && !archivoBase64) || cargando) return;
+        if ((!input.trim() && !archivoBase64) || envioEnCurso.current) return;
+        envioEnCurso.current = true;
 
         const textoUsuario = input.trim() || `📄 ${nombreArchivo}`;
         setMensajes((prev) => [...prev, { rol: 'usuario', contenido: textoUsuario }]);
@@ -71,7 +74,10 @@ export default function WidgetAsistente({ abogadoId, nombreAbogado }: Props) {
                 body: JSON.stringify({
                     pregunta: preguntaEnviar,
                     archivo: archivoBase64,
-                    abogadoId,
+                    historial: mensajes.map(({ rol, contenido }) => ({
+                        role: rol === 'usuario' ? 'user' : 'assistant',
+                        content: contenido,
+                    })),
                 }),
             });
 
@@ -83,6 +89,7 @@ export default function WidgetAsistente({ abogadoId, nombreAbogado }: Props) {
                 { rol: 'ia', contenido: 'Error de conexión con el servidor.' },
             ]);
         } finally {
+            envioEnCurso.current = false;
             setCargando(false);
             setArchivoBase64(null);
             setNombreArchivo('');
@@ -371,6 +378,7 @@ export default function WidgetAsistente({ abogadoId, nombreAbogado }: Props) {
                     )}
 
                     <form
+                        noValidate
                         onSubmit={enviarMensaje}
                         style={{ display: 'flex', gap: '8px', alignItems: 'center' }}
                     >
@@ -394,6 +402,7 @@ export default function WidgetAsistente({ abogadoId, nombreAbogado }: Props) {
                             <input
                                 type="file"
                                 accept=".pdf"
+                                aria-label="Adjuntar archivo PDF"
                                 style={{ display: 'none' }}
                                 onChange={manejarArchivo}
                                 disabled={cargando}
@@ -407,6 +416,8 @@ export default function WidgetAsistente({ abogadoId, nombreAbogado }: Props) {
                         <input
                             ref={inputRef}
                             type="text"
+                            aria-label="Consulta legal"
+                            maxLength={8000}
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
                             placeholder="Escribe tu consulta legal..."

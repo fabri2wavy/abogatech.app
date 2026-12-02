@@ -1,0 +1,53 @@
+[
+  {
+    "pantalla": "clientes",
+    "overflow": false,
+    "alertas": 0
+  },
+  {
+    "pantalla": "reportes",
+    "overflow": false,
+    "alertas": 0
+  },
+  {
+    "pantalla": "agenda",
+    "overflow": false,
+    "alertas": 0
+  },
+  {
+    "pantalla": "casos",
+    "overflow": false,
+    "alertas": 0
+  },
+  {
+    "pantalla": "equipo",
+    "overflow": false,
+    "alertas": 0
+  },
+  {
+    "pantalla": "configuracion",
+    "overflow": false,
+    "alertas": 0
+  },
+  {
+    "pantalla": "perfil",
+    "overflow": false,
+    "alertas": 0
+  },
+  {
+    "pantalla": "seguridad",
+    "overflow": false,
+    "alertas": 0
+  },
+  {
+    "formularioCliente": {
+      "nombreAccesible": true,
+      "escrituraEstable": true,
+      "escape": true,
+      "camposSinNombre": []
+    }
+  },
+  {
+    "error": "download.saveAs: ENOENT: no such file or directory, copyfile 'C:\\Users\\Fabricio\\AppData\\Local\\Temp\\playwright-artifacts-sCV1vN\\80c3111d-c1d7-49e1-a63e-60a7a8d19387' -> 'C:\\abogatech\\abogatech.app\\reports\\qa-2026-11-30\\reporte-prueba-1900.xlsx'"
+  }
+]

@@ -1,5 +1,6 @@
-import { browserContext } from "../backend/browser";
+import { browserContext, clearBrowserContextCache } from "../backend/browser";
 import { FIRM_COOKIE, message } from "../backend/context";
+import { hidratarSesionDesdeUrl } from "../supabase/session-callback";
 /* ══════════════════════════════════════════════════════════════
    Repositorio de Autenticación (Client-Side)
    ──────────────────────────────────────────────────────────────
@@ -12,12 +13,14 @@ import { FIRM_COOKIE, message } from "../backend/context";
    ══════════════════════════════════════════════════════════════ */
 
 import { createClient } from "@/infrastructure/supabase/client";
+import { actualizarPasswordRecuperada } from "@/infrastructure/actions/recoveryActions";
+import { validarPassword } from "@/domain/validation/password";
 
 /* ── Iniciar sesión ─────────────────────────────────────────── */
 export async function iniciarSesion(
   email: string,
   password: string,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; requiereMfa?: boolean }> {
   const supabase = createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
@@ -60,6 +63,10 @@ export async function iniciarSesion(
   }
 
   try {
+    const assurance = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (assurance.error) throw assurance.error;
+    if (assurance.data?.nextLevel === 'aal2' && assurance.data.currentLevel !== 'aal2') return { success: true, requiereMfa: true };
+    clearBrowserContextCache();
     await browserContext();
   } catch (e) {
     return { success: false, error: message(e) };
@@ -67,11 +74,72 @@ export async function iniciarSesion(
   return { success: true };
 }
 
+export async function solicitarRecuperacionPassword(
+  email: string,
+): Promise<{ success: boolean }> {
+  const supabase = createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/reset-password`,
+  });
+  // Deliberately return the same result for registered and unregistered emails.
+  return { success: !error };
+}
+
+export async function prepararSesionRecuperacion(): Promise<{
+  ok: boolean;
+  error?: string;
+}> {
+  const supabase = createClient();
+  try {
+    await hidratarSesionDesdeUrl(supabase);
+  } catch (err) {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) return { ok: true };
+    return {
+      ok: false,
+      error:
+        err instanceof Error && err.message
+          ? `El enlace no es válido o venció (${err.message}). Solicita uno nuevo.`
+          : "El enlace no es válido o venció. Solicita uno nuevo.",
+    };
+  }
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session) {
+    return {
+      ok: false,
+      error: "El enlace no es válido o venció. Solicita uno nuevo.",
+    };
+  }
+  return { ok: true };
+}
+
+export async function cambiarPasswordRecuperada(
+  password: string,
+): Promise<{ success: boolean; error?: string }> {
+  const supabase = createClient();
+  try {
+    await hidratarSesionDesdeUrl(supabase);
+  } catch {
+    // Si @supabase/ssr ya intercambió el código automáticamente al cargar,
+    // continuamos si existe sesión activa.
+  }
+  const { data, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !data.session) {
+    return {
+      success: false,
+      error: "El enlace no es válido o venció. Solicita uno nuevo.",
+    };
+  }
+  return actualizarPasswordRecuperada(password);
+}
+
 /* ── Registrar usuario (dev-only) ───────────────────────────── */
 export async function registrarUsuario(
   email: string,
   password: string,
 ): Promise<{ success: boolean; error?: string }> {
+  const validation = validarPassword(password);
+  if (validation) return { success: false, error: validation };
   const supabase = createClient();
   const { error } = await supabase.auth.signUp({ email, password });
 
@@ -85,7 +153,9 @@ export async function registrarUsuario(
 /* ── Cerrar sesión ──────────────────────────────────────────── */
 export async function cerrarSesion(): Promise<void> {
   const supabase = createClient();
+  clearBrowserContextCache();
   await supabase.auth.signOut();
+  clearBrowserContextCache();
   document.cookie = `${FIRM_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
 }
 

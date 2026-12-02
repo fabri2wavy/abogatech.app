@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, Plus, Save, X } from "lucide-react";
 import {
   EventoAgenda,
+  EstadoEventoAgenda,
   TipoEventoAgenda,
 } from "@/domain/entities/EventoAgenda";
+import {
+  validarRangoEvento,
+  validarDetallesAgenda,
+} from "@/domain/validation/agenda";
+import { LIMITES_TEXTO } from "@/domain/validation/limitesTexto";
 import {
   crearEvento,
   actualizarEvento,
@@ -16,12 +22,14 @@ import {
   obtenerPerfilActual,
 } from "@/infrastructure/repositories/usuarioRepository";
 import { obtenerExpedientes } from "@/infrastructure/repositories/expedienteRepository";
+import { obtenerClientes } from "@/infrastructure/repositories/clienteRepository";
 import { obtenerConfiguraciones } from "@/infrastructure/repositories/configuracionRepository";
 import type { ConfiguracionGlobal } from "@/domain/entities/ConfiguracionGlobal";
 import type { UsuarioPerfil } from "@/infrastructure/repositories/usuarioRepository";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { SelectField } from "@/components/ui/SelectField";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 
 /* ══════════════════════════════════════════════════════════════
    Tipos públicos
@@ -39,6 +47,7 @@ export interface ModalEventoProps {
   datosIniciales?: Partial<EventoAgenda> & { id?: string };
   onGuardar: () => void;
   onToast: (toast: ToastData) => void;
+  onSolicitarEliminar?: () => void;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -69,31 +78,40 @@ export default function ModalEvento({
   datosIniciales,
   onGuardar,
   onToast,
+  onSolicitarEliminar,
 }: ModalEventoProps) {
   /* ── Estado del formulario ─────────────────────────────────── */
   const [titulo, setTitulo] = useState("");
   const [descripcion, setDescripcion] = useState("");
   const [tipoEvento, setTipoEvento] = useState<TipoEventoAgenda>("tarea");
+  const [estado, setEstado] = useState<EstadoEventoAgenda>("pendiente");
   const [fechaInicio, setFechaInicio] = useState("");
   const [fechaFin, setFechaFin] = useState("");
+  const [ubicacion, setUbicacion] = useState("");
+  const [recordatorioMinutos, setRecordatorioMinutos] = useState("");
+  const [clienteId, setClienteId] = useState("");
   const [expedienteId, setExpedienteId] = useState("");
   const [asignadoA, setAsignadoA] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const [validationError, setValidationError] = useState("");
 
   /* ── Opciones para selects ─────────────────────────────────── */
   const [asignables, setAsignables] = useState<UsuarioPerfil[]>([]);
   const [expedientes, setExpedientes] = useState<ExpedienteOption[]>([]);
+  const [clientes, setClientes] = useState<Array<{ id: string; nombreCompleto: string }>>([]);
   const [tiposEventoDB, setTiposEventoDB] = useState<ConfiguracionGlobal[]>([]);
   const [cargandoOpciones, setCargandoOpciones] = useState(true);
 
   /* ── Sincronizar formulario con datosIniciales ─────────────── */
   useEffect(() => {
     if (!isOpen) return;
+    setValidationError("");
 
     if (modo === "editar" && datosIniciales) {
       setTitulo(datosIniciales.titulo ?? "");
       setDescripcion(datosIniciales.descripcion ?? "");
       setTipoEvento(datosIniciales.tipoEvento ?? "tarea");
+      setEstado(datosIniciales.estado ?? "pendiente");
       setFechaInicio(
         datosIniciales.fechaInicio
           ? toDatetimeLocal(datosIniciales.fechaInicio)
@@ -104,12 +122,23 @@ export default function ModalEvento({
           ? toDatetimeLocal(datosIniciales.fechaFin)
           : ""
       );
+      setUbicacion(datosIniciales.ubicacion ?? "");
+      setRecordatorioMinutos(
+        datosIniciales.recordatorioMinutos != null
+          ? String(datosIniciales.recordatorioMinutos)
+          : ""
+      );
+      setClienteId(datosIniciales.clienteId ?? "");
       setExpedienteId(datosIniciales.expedienteId ?? "");
       setAsignadoA(datosIniciales.asignadoA ?? "");
     } else if (modo === "crear") {
       setTitulo("");
       setDescripcion("");
       setTipoEvento("tarea");
+      setEstado("pendiente");
+      setUbicacion("");
+      setRecordatorioMinutos("");
+      setClienteId("");
       setExpedienteId("");
       setAsignadoA("");
 
@@ -135,10 +164,11 @@ export default function ModalEvento({
     async function cargarOpciones() {
       setCargandoOpciones(true);
       try {
-        const [asignablesData, expedientesData, resTiposEvento, perfilActual] =
+        const [asignablesData, expedientesData, clientesData, resTiposEvento, perfilActual] =
           await Promise.all([
             obtenerAbogados(),
             obtenerExpedientes(),
+            obtenerClientes(),
             obtenerConfiguraciones("tipo_evento"),
             obtenerPerfilActual(),
           ]);
@@ -147,6 +177,12 @@ export default function ModalEvento({
 
         setAsignables(asignablesData);
         if (resTiposEvento.data) setTiposEventoDB(resTiposEvento.data);
+        setClientes(
+          clientesData.map((c) => ({
+            id: c.id,
+            nombreCompleto: c.nombreCompleto,
+          }))
+        );
         setExpedientes(
           expedientesData.map(
             (e: { id: string; numeroCaso: string; titulo: string }) => ({
@@ -160,11 +196,12 @@ export default function ModalEvento({
         // Auto-seleccionar al usuario actual en modo crear si aún no hay uno elegido.
         // Esto garantiza que el admin pueda crear eventos para sí mismo
         // incluso cuando el sistema aún no tiene más miembros registrados.
-        if (modo === "crear" && !asignadoA && perfilActual) {
-          setAsignadoA(perfilActual.id);
+        if (modo === "crear" && perfilActual) {
+          setAsignadoA((actual) => actual || perfilActual.id);
         }
       } catch {
         if (!cancelado) {
+          setValidationError("Error al cargar opciones del formulario. Cierra y vuelve a abrir el evento para reintentar.");
           onToast({
             message: "Error al cargar opciones del formulario.",
             type: "error",
@@ -179,28 +216,37 @@ export default function ModalEvento({
     return () => {
       cancelado = true;
     };
-  }, [isOpen, onToast]);
+  }, [isOpen, onToast, modo]);
+
+  const envioEnCurso = useRef(false);
+  const dialogRef = useModalDialog(isOpen, onClose, { disabled: guardando });
 
   /* ── Submit ────────────────────────────────────────────────── */
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (envioEnCurso.current) return;
 
     if (!titulo.trim() || !fechaInicio || !fechaFin || !asignadoA) {
-      onToast({
-        message: "Completa todos los campos obligatorios.",
-        type: "error",
-      });
+      setValidationError("Completa el título, inicio, finalización y asignación.");
       return;
     }
 
-    if (new Date(fechaFin) <= new Date(fechaInicio)) {
-      onToast({
-        message: "La fecha de fin debe ser posterior a la de inicio.",
-        type: "error",
-      });
+    const rangeError = validarRangoEvento(fechaInicio, fechaFin);
+    if (rangeError) {
+      setValidationError(rangeError);
       return;
     }
 
+    const parsedReminder =
+      recordatorioMinutos.trim() === "" ? null : Number(recordatorioMinutos);
+    const detailsError = validarDetallesAgenda(ubicacion, parsedReminder);
+    if (detailsError) {
+      setValidationError(detailsError);
+      return;
+    }
+    setValidationError("");
+
+    envioEnCurso.current = true;
     setGuardando(true);
 
     try {
@@ -209,9 +255,12 @@ export default function ModalEvento({
           titulo: titulo.trim(),
           descripcion: descripcion.trim() || null,
           tipoEvento,
-          estado: "pendiente",
+          estado,
           fechaInicio: new Date(fechaInicio).toISOString(),
           fechaFin: new Date(fechaFin).toISOString(),
+          ubicacion: ubicacion.trim() || null,
+          recordatorioMinutos: parsedReminder,
+          clienteId: clienteId || null,
           expedienteId: expedienteId || null,
           asignadoA,
         });
@@ -224,8 +273,12 @@ export default function ModalEvento({
           titulo: titulo.trim(),
           descripcion: descripcion.trim() || null,
           tipoEvento,
+          estado,
           fechaInicio: new Date(fechaInicio).toISOString(),
           fechaFin: new Date(fechaFin).toISOString(),
+          ubicacion: ubicacion.trim() || null,
+          recordatorioMinutos: parsedReminder,
+          clienteId: clienteId || null,
           expedienteId: expedienteId || null,
           asignadoA,
         });
@@ -238,6 +291,7 @@ export default function ModalEvento({
       onGuardar();
       onClose();
     } catch (err) {
+      setValidationError(err instanceof Error ? err.message : "Error inesperado al guardar el evento.");
       onToast({
         message:
           err instanceof Error
@@ -246,6 +300,7 @@ export default function ModalEvento({
         type: "error",
       });
     } finally {
+      envioEnCurso.current = false;
       setGuardando(false);
     }
   }
@@ -259,7 +314,12 @@ export default function ModalEvento({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 sm:p-6"
     >
       <div
-        className="relative w-full max-w-2xl bg-white rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto animate-fade-up"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-evento-titulo"
+        tabIndex={-1}
+        className="relative w-full max-w-2xl bg-white rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto animate-fade-up focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── Header ──────────────────────────────────────────── */}
@@ -277,7 +337,7 @@ export default function ModalEvento({
               />
             </div>
             <div>
-              <h2 className="text-base font-bold text-gray-900">
+              <h2 id="modal-evento-titulo" className="text-base font-bold text-gray-900">
                 {esEdicion ? "Editar Evento" : "Nuevo Evento"}
               </h2>
               <p className="text-xs text-gray-400">
@@ -288,7 +348,9 @@ export default function ModalEvento({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            disabled={guardando}
             className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
             aria-label="Cerrar modal"
           >
@@ -297,13 +359,15 @@ export default function ModalEvento({
         </div>
 
         {/* ── Formulario ──────────────────────────────────────── */}
-        <form onSubmit={handleSubmit} className="px-6 py-5 space-y-1">
+        <form onSubmit={handleSubmit} noValidate className="px-6 py-5 space-y-1">
+          {validationError && <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{validationError}</div>}
           <FormField
             label="Título del evento"
             id={`${modo}-evento-titulo`}
             variant="light"
             placeholder="Ej: Audiencia inicial – Caso García"
             value={titulo}
+            maxLength={200}
             onChange={(e) => setTitulo(e.target.value)}
             required
           />
@@ -315,6 +379,7 @@ export default function ModalEvento({
             variant="light"
             placeholder="Detalles relevantes del evento..."
             value={descripcion}
+            maxLength={5000}
             onChange={(e) => setDescripcion(e.target.value)}
             rows={3}
           />
@@ -360,43 +425,108 @@ export default function ModalEvento({
             />
           </div>
 
+          {esEdicion && (
+            <SelectField
+              label="Estado del evento"
+              id="evento-estado"
+              variant="light"
+              options={[
+                { value: "pendiente", label: "Pendiente" },
+                { value: "completado", label: "Completado" },
+                { value: "cancelado", label: "Cancelado" },
+              ]}
+              value={estado}
+              onChange={(e) => setEstado(e.target.value as EstadoEventoAgenda)}
+            />
+          )}
+
           <div className="grid grid-cols-2 gap-4">
             <FormField
-              label="Fecha y hora inicio"
+              label="Fecha y hora inicio (hora local)"
               id={`${modo}-evento-fecha-inicio`}
               type="datetime-local"
               variant="light"
               value={fechaInicio}
-              onChange={(e) => setFechaInicio(e.target.value)}
+              onChange={(e) => { setFechaInicio(e.target.value); setValidationError(""); }}
               required
             />
             <FormField
-              label="Fecha y hora fin"
+              label="Fecha y hora fin (hora local)"
               id={`${modo}-evento-fecha-fin`}
               type="datetime-local"
               variant="light"
               value={fechaFin}
-              onChange={(e) => setFechaFin(e.target.value)}
+              onChange={(e) => { setFechaFin(e.target.value); setValidationError(""); }}
+              min={fechaInicio || undefined}
               required
             />
           </div>
 
-          <SelectField
-            label="Expediente vinculado (opcional)"
-            id={`${modo}-evento-expediente`}
-            variant="light"
-            placeholder={cargandoOpciones ? "Cargando..." : "Ninguno"}
-            options={expedientes.map((exp) => ({
-              value: exp.id,
-              label: `${exp.numeroCaso} — ${exp.titulo}`,
-            }))}
-            value={expedienteId}
-            onChange={(e) => setExpedienteId(e.target.value)}
-            disabled={cargandoOpciones}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormField
+              label="Sala / Ubicación (opcional)"
+              id={`${modo}-evento-ubicacion`}
+              variant="light"
+              type="text"
+              placeholder="Ej: Sala 2, Juzgado 4to Civil o Meet"
+              maxLength={LIMITES_TEXTO.agenda_events.ubicacion}
+              value={ubicacion}
+              onChange={(e) => setUbicacion(e.target.value)}
+            />
+
+            <SelectField
+              label="Recordatorio"
+              id={`${modo}-evento-recordatorio`}
+              variant="light"
+              placeholder="Sin recordatorio"
+              options={[
+                { value: "15", label: "15 minutos antes" },
+                { value: "30", label: "30 minutos antes" },
+                { value: "60", label: "1 hora antes" },
+                { value: "1440", label: "1 día antes" },
+              ]}
+              value={recordatorioMinutos}
+              onChange={(e) => setRecordatorioMinutos(e.target.value)}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <SelectField
+              label="Cliente vinculado (opcional)"
+              id={`${modo}-evento-cliente`}
+              variant="light"
+              placeholder={cargandoOpciones ? "Cargando..." : "Ninguno"}
+              options={clientes.map((c) => ({
+                value: c.id,
+                label: c.nombreCompleto,
+              }))}
+              value={clienteId}
+              onChange={(e) => setClienteId(e.target.value)}
+              disabled={cargandoOpciones}
+            />
+
+            <SelectField
+              label="Expediente vinculado (opcional)"
+              id={`${modo}-evento-expediente`}
+              variant="light"
+              placeholder={cargandoOpciones ? "Cargando..." : "Ninguno"}
+              options={expedientes.map((exp) => ({
+                value: exp.id,
+                label: `${exp.numeroCaso} — ${exp.titulo}`,
+              }))}
+              value={expedienteId}
+              onChange={(e) => setExpedienteId(e.target.value)}
+              disabled={cargandoOpciones}
+            />
+          </div>
 
           {/* ── Acciones ──────────────────────────────────────── */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 mt-2">
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-gray-100 mt-2">
+            {esEdicion && onSolicitarEliminar && (
+              <Button variant="ghost" type="button" onClick={onSolicitarEliminar} disabled={guardando} className="mr-auto text-red-700 hover:bg-red-50">
+                Eliminar evento
+              </Button>
+            )}
             <Button
               variant="ghost"
               type="button"

@@ -24,6 +24,7 @@ type FormFieldProps = InputFieldProps | TextareaFieldProps;
 /* ── Component ─────────────────────────────────────────────── */
 export function FormField(props: FormFieldProps) {
   const { label, id, error, variant = "dark", className } = props;
+  const describedBy = [props['aria-describedby'], error ? `${id}-error` : undefined].filter(Boolean).join(' ') || undefined;
 
   const fieldClasses = [
     styles.input,
@@ -44,8 +45,8 @@ export function FormField(props: FormFieldProps) {
             {label}
           </label>
         )}
-        <textarea id={id} className={fieldClasses} {...textareaProps} />
-        {error && <p className={styles.errorText}>{error}</p>}
+        <textarea id={id} className={fieldClasses} {...textareaProps} aria-invalid={error ? true : props['aria-invalid']} aria-describedby={describedBy} />
+        {error && <p id={`${id}-error`} role="alert" className={styles.errorText}>{error}</p>}
       </div>
     );
   }
@@ -59,8 +60,8 @@ export function FormField(props: FormFieldProps) {
           {label}
         </label>
       )}
-      <input id={id} className={fieldClasses} {...inputProps} />
-      {error && <p className={styles.errorText}>{error}</p>}
+      <input id={id} className={fieldClasses} {...inputProps} aria-invalid={error ? true : props['aria-invalid']} aria-describedby={describedBy} />
+      {error && <p id={`${id}-error`} role="alert" className={styles.errorText}>{error}</p>}
     </div>
   );
 }

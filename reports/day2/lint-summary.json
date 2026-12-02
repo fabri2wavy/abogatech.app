@@ -1,0 +1,16 @@
+{
+  "before": {
+    "errors": 33,
+    "warnings": 39
+  },
+  "after": {
+    "errors": 29,
+    "warnings": 38
+  },
+  "targeted": {
+    "files": 17,
+    "errors": 0,
+    "warnings": 0
+  },
+  "newViolations": []
+}

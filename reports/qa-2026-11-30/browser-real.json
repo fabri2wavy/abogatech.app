@@ -1,0 +1,24 @@
+[
+  {
+    "route": "/dashboard/clientes",
+    "at": "http://127.0.0.1:3000/dashboard/clientes",
+    "overflow": false
+  },
+  {
+    "route": "/dashboard/reportes",
+    "at": "http://127.0.0.1:3000/dashboard/reportes",
+    "overflow": false
+  },
+  {
+    "route": "/dashboard/agenda",
+    "at": "http://127.0.0.1:3000/dashboard/agenda",
+    "overflow": false
+  },
+  {
+    "modalCliente": 1,
+    "namedFields": 0
+  },
+  {
+    "escapeCierra": true
+  }
+]

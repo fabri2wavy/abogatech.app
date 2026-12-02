@@ -10,6 +10,7 @@ import {
   fetchPlantillas,
 } from "@/infrastructure/actions/plantillasActions";
 import { Button } from "@/components/ui/Button";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 import { ToastContainer, useToasts } from "@/components/ui/Toast";
 import PlantillaModal from "./PlantillaModal";
 
@@ -139,16 +140,20 @@ function PlantillaRow({
       <td className="py-2 px-4 text-right">
         <div className="flex items-center justify-end gap-1">
           <button
+            type="button"
             onClick={() => onEditar(plantilla)}
-            className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
+            className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors"
             title="Editar plantilla"
+            aria-label={`Editar plantilla ${plantilla.nombre}`}
           >
             <Pencil className="w-3.5 h-3.5" />
           </button>
           <button
+            type="button"
             onClick={() => onEliminar(plantilla)}
-            className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
+            className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-gray-500 hover:text-red-500 hover:bg-red-50 transition-colors"
             title="Eliminar plantilla"
+            aria-label={`Eliminar plantilla ${plantilla.nombre}`}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -173,6 +178,7 @@ function DeleteModal({
   onConfirmar: () => void;
   eliminando: boolean;
 }) {
+  const dialogRef = useModalDialog(!!plantilla, onClose, { disabled: eliminando });
   if (!plantilla) return null;
 
   return (
@@ -180,14 +186,19 @@ function DeleteModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/20 backdrop-blur-sm p-4"
     >
       <div
-        className="relative w-full max-w-md bg-white rounded-xl shadow-2xl animate-fade-up"
+        ref={dialogRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="eliminar-plantilla-titulo"
+        tabIndex={-1}
+        className="relative w-full max-w-md bg-white rounded-xl shadow-2xl animate-fade-up focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-6 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 mb-4">
             <AlertTriangle className="h-7 w-7 text-red-600" />
           </div>
-          <h3 className="text-lg font-bold text-gray-900 mb-2">
+          <h3 id="eliminar-plantilla-titulo" className="text-lg font-bold text-gray-900 mb-2">
             ¿Eliminar plantilla?
           </h3>
           <p className="text-sm text-gray-500 mb-6 px-2">

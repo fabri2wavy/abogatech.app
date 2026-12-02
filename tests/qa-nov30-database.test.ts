@@ -1,0 +1,56 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { PGlite } from '@electric-sql/pglite';
+
+test('Correcciones con definiciones remotas: Agenda, portal y anulación (solo memoria)', async () => {
+  const db=new PGlite();
+  const sql=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8');
+  try {
+    await db.exec(sql('./fixtures/schema.sql'));
+    await db.exec(sql('../supabase/migrations/202610090001_frontend_adapters.sql'));
+    const evidence=JSON.parse(sql('../reports/qa-2026-11-30/evidencia-remota.json').replace(/^\uFEFF/,''))[0].evidencia;
+    for(const f of evidence.funciones) await db.exec(f.definicion.replace(/\r/g,''));
+    await db.exec(sql('../reports/qa-2026-11-30/APLICAR-CORRECCIONES-BACKEND.sql'));
+    const [admin,other,lawyer,client]=Array.from({length:4},()=>randomUUID());
+    for(const id of [admin,other,lawyer,client]) await db.query('INSERT INTO auth.users(id,email) VALUES($1,$2)',[id,`${id}@local.invalid`]);
+    await db.exec("INSERT INTO plans(code,nombre,trial_days) VALUES('corporate','Local',30)");
+    const login=async(id:string)=>{await db.exec('RESET ROLE');await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec('SET ROLE authenticated');};
+    const row=async <T>(q:string,v:unknown[]=[]) => (await db.query<T>(q,v)).rows[0];
+    await login(admin); const firm=(await row<{id:string}>("SELECT create_firm('Local A','qa-nov30-a') AS id")).id;
+    await login(other); const firmB=(await row<{id:string}>("SELECT create_firm('Local B','qa-nov30-b') AS id")).id;
+    await db.exec('RESET ROLE');
+    await db.query("INSERT INTO firm_memberships(firm_id,user_id,role,status) VALUES($1,$2,'abogado','activo'),($1,$3,'cliente','activo')",[firm,lawyer,client]);
+    await login(admin);
+    const clientRow=(await row<{id:string}>("INSERT INTO clients(firm_id,nombres,portal_user_id,creado_por) VALUES($1,'Local',$2,$3) RETURNING id",[firm,client,admin])).id;
+    const privateClient=(await row<{id:string}>("INSERT INTO clients(firm_id,nombres,creado_por) VALUES($1,'Privado',$2) RETURNING id",[firm,admin])).id;
+    const createCase=async(c:string,n:string)=>(await row<{result:{id:string}}>('SELECT app_save_case($1,null,$2,$3,true) AS result',[firm,{client_id:c,numero_caso:n,titulo:n},lawyer])).result.id;
+    const ownCase=await createCase(clientRow,'CASO-PORTAL'); await createCase(privateClient,'CASO-PRIVADO');
+    await login(client);
+    assert.deepEqual((await db.query<{id:string}>('SELECT id FROM cases WHERE firm_id=$1',[firm])).rows.map(r=>r.id),[ownCase]);
+    assert.equal((await db.query('SELECT id FROM clients WHERE firm_id=$1',[firm])).rows.length,1);
+    assert.equal((await db.query('UPDATE cases SET titulo=\'NO\' WHERE id=$1 RETURNING id',[ownCase])).rows.length,0);
+    await login(lawyer);
+    const event=(await row<{id:string}>("INSERT INTO agenda_events(firm_id,titulo,tipo,fecha_inicio,fecha_fin,creado_por) VALUES($1,'QA','tarea','2026-11-30 09:00-04','2026-11-30 10:00-04',$2) RETURNING id",[firm,lawyer])).id;
+    await assert.rejects(db.query('UPDATE agenda_events SET firm_id=$1 WHERE id=$2',[firmB,event]));
+    await db.exec('RESET ROLE'); await db.query("UPDATE firm_memberships SET status='suspendido' WHERE user_id=$1",[lawyer]);
+    await login(lawyer);
+    assert.equal((await db.query('SELECT id FROM agenda_events WHERE id=$1',[event])).rows.length,0);
+    assert.equal((await db.query('DELETE FROM agenda_events RETURNING id')).rows.length,0);
+    await assert.rejects(db.query("UPDATE audit_logs SET entidad='alterado'"));
+    await db.exec('RESET ROLE'); await db.query("UPDATE firm_memberships SET status='activo' WHERE user_id=$1",[lawyer]);
+    await login(admin);
+    const agreement=(await row<{result:{agreement:{id:string}}}>('SELECT app_create_agreement($1,$2,$3) AS result',[firm,{expedienteId:ownCase,montoTotal:100,moneda:'BS',porcentajeFondo:0},[{descripcion:'Local',monto:100,estado:'pendiente',tipoVencimiento:'fecha',fechaVencimiento:'2026-12-01'}]])).result.agreement.id;
+    const installment=(await row<{id:string}>('SELECT id FROM fee_installments WHERE agreement_id=$1',[agreement])).id;
+    const payment=async()=>(await row<{id:string}>('INSERT INTO payments(firm_id,case_id,monto,registrado_por) VALUES($1,$2,100,$3) RETURNING id',[firm,ownCase,admin])).id;
+    const first=await payment();
+    await db.query('INSERT INTO payment_allocations(firm_id,payment_id,installment_id,monto) VALUES($1,$2,$3,100)',[firm,first,installment]);
+    await db.query("SELECT void_payment($1,'QA memoria')",[first]);
+    const replacement=await payment();
+    await db.query('INSERT INTO payment_allocations(firm_id,payment_id,installment_id,monto) VALUES($1,$2,$3,100)',[firm,replacement,installment]);
+    assert.equal((await db.query('SELECT id FROM payment_allocations WHERE payment_id=$1',[first])).rows.length,1);
+    const excess=await payment();
+    await assert.rejects(db.query('INSERT INTO payment_allocations(firm_id,payment_id,installment_id,monto) VALUES($1,$2,$3,1)',[firm,excess,installment]));
+  } finally { await db.close(); }
+});

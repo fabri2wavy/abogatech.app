@@ -49,6 +49,11 @@ export async function resolveContext(
   } = await db.auth.getUser();
   if (error || !user)
     throw new Error("Sesión expirada. Inicia sesión nuevamente.");
+  const assurance = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assurance.error) throw new Error('No se pudo verificar el segundo factor de la sesión.');
+  if (assurance.data?.nextLevel === 'aal2' && assurance.data.currentLevel !== 'aal2') {
+    throw new Error('Completa la verificación en dos pasos para continuar.');
+  }
   const memberships = await db
     .from("firm_memberships")
     .select("*")

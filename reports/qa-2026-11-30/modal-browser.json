@@ -1,0 +1,8 @@
+{
+  "focusTrap": true,
+  "backgroundInert": true,
+  "nestedEscape": true,
+  "restoreFocus": true,
+  "typingPreserved": true,
+  "scrollRestored": true
+}

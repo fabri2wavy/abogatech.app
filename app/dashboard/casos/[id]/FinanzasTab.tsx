@@ -13,7 +13,13 @@ import {
   CreateGastoDTO,
   MonedaHonorario,
   EstadoCuota,
+  PagoRegistrado,
 } from "@/domain/entities/Finanzas";
+import {
+  HistorialPagosPanel,
+  ModalRegistrarPago,
+  ModalAnularPago,
+} from "@/components/finanzas/PagosExpediente";
 import {
   obtenerEstadoCuenta,
   crearHonorarioConCuotas,
@@ -23,6 +29,7 @@ import { ToastContainer, useToasts } from "@/components/ui/Toast";
 import ComprobanteImpresion from "@/components/finanzas/ComprobanteImpresion";
 import { exportarComprobanteExcel } from "@/infrastructure/utils/excelExporter";
 import { obtenerPerfilActual } from "@/infrastructure/repositories/usuarioRepository";
+import { useModalDialog } from '@/components/ui/useModalDialog';
 
 function formatearMoneda(monto: number, moneda: MonedaHonorario = "BS"): string {
   const prefijo = moneda === "USD" ? "$" : "Bs.";
@@ -51,7 +58,7 @@ function ModalPortal({ children }: { children: React.ReactNode }) {
 
 interface FinanzasTabProps {
   expedienteId: string;
-  expediente?: any;
+  expediente?: { abogado_nombre?: string; cliente?: { nombres?: string; apellido_paterno?: string; apellido_materno?: string } };
 }
 
 function FinanzasSkeleton() {
@@ -299,7 +306,17 @@ function AlertasActivasPanel({ cuotas, moneda }: { cuotas: CuotaPago[]; moneda: 
   );
 }
 
-function TablaPlanPagos({ cuotas, moneda }: { cuotas: CuotaPago[]; moneda: MonedaHonorario }) {
+function TablaPlanPagos({
+  cuotas,
+  moneda,
+  contratoVigente,
+  onRegistrarPago,
+}: {
+  cuotas: CuotaPago[];
+  moneda: MonedaHonorario;
+  contratoVigente: boolean;
+  onRegistrarPago: (cuota: CuotaPago) => void;
+}) {
   return (
     <div
       className="rounded-xl border border-[var(--color-surface-border)] bg-[var(--color-surface-card)]
@@ -340,12 +357,21 @@ function TablaPlanPagos({ cuotas, moneda }: { cuotas: CuotaPago[]; moneda: Moned
                 <th className="py-3 px-5 text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider hidden md:table-cell">
                   Fecha Pago
                 </th>
+                <th className="py-3 px-5 text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider text-right">
+                  Acciones
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-surface-border)]">
               {cuotas.map((cuota) => {
                 const badge = ESTADO_BADGE[cuota.estado];
                 const urgencia = calcularUrgenciaCuota(cuota);
+                const saldoPendiente = cuota.saldoPendiente ?? Math.max(0, cuota.monto - (cuota.montoPagado ?? 0));
+                const puedePagar =
+                  contratoVigente &&
+                  cuota.estado !== "pagado" &&
+                  cuota.estado !== "cancelado" &&
+                  saldoPendiente > 0;
                 return (
                   <tr key={cuota.id} className={`hover:bg-[var(--color-surface-hover)] transition-colors ${urgencia.tipo === 'vencida' ? 'bg-red-50/40' :
                     urgencia.tipo === 'vence_hoy' ? 'bg-orange-50/40' : ''
@@ -365,9 +391,14 @@ function TablaPlanPagos({ cuotas, moneda }: { cuotas: CuotaPago[]; moneda: Moned
                       )}
                     </td>
                     <td className="py-3.5 px-5 text-right">
-                      <span className="text-sm font-semibold text-[var(--color-text-primary)]">
+                      <span className="text-sm font-semibold text-[var(--color-text-primary)] block">
                         {formatearMoneda(cuota.monto, moneda)}
                       </span>
+                      {(cuota.montoPagado ?? 0) > 0 && saldoPendiente > 0 && (
+                        <span className="text-xs text-[var(--color-text-muted)] block">
+                          Saldo: {formatearMoneda(saldoPendiente, moneda)}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3.5 px-5 hidden sm:table-cell">
                       <span className={`text-sm ${urgencia.tipo === 'vencida' ? 'text-red-600 font-semibold' :
@@ -395,6 +426,21 @@ function TablaPlanPagos({ cuotas, moneda }: { cuotas: CuotaPago[]; moneda: Moned
                       <span className="text-sm text-[var(--color-text-secondary)]">
                         {cuota.fechaPago ? formatearFecha(cuota.fechaPago) : "—"}
                       </span>
+                    </td>
+                    <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                      {puedePagar ? (
+                        <button
+                          type="button"
+                          onClick={() => onRegistrarPago(cuota)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg
+                                     bg-emerald-600 text-white hover:bg-emerald-700 transition-colors cursor-pointer"
+                        >
+                          <Banknote className="w-3.5 h-3.5" />
+                          Registrar Pago
+                        </button>
+                      ) : (
+                        <span className="text-xs text-[var(--color-text-muted)]">—</span>
+                      )}
                     </td>
                   </tr>
                 );
@@ -513,13 +559,14 @@ function ModalCrearContrato({
   const [moneda, setMoneda] = useState<MonedaHonorario>("BS");
   const [cuotasForm, setCuotasForm] = useState<CuotaFormRow[]>([{ ...CUOTA_VACIA }]);
   const [guardando, setGuardando] = useState(false);
+  const dialogRef = useModalDialog(true, onClose, { disabled: guardando, lockScroll: true });
   const [formError, setFormError] = useState("");
 
   /* ── Estados Calculadora de Reparto ── */
   const [autorizado, setAutorizado] = useState(false);
   const [fondoOficina, setFondoOficina] = useState(10);
   const [reparto, setReparto] = useState<{ abogadoId: string; porcentaje: string }[]>([]);
-  const [abogadosDisponibles, setAbogadosDisponibles] = useState<any[]>([]);
+  const [abogadosDisponibles, setAbogadosDisponibles] = useState<import("@/domain/entities/UsuarioPerfil").UsuarioPerfil[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -657,8 +704,8 @@ function ModalCrearContrato({
       tipoVencimiento: c.tipoVencimiento,
       hitoVencimiento: c.tipoVencimiento === 'hito' ? c.hitoVencimiento : null,
       fechaVencimiento: c.tipoVencimiento === 'fecha' ? c.fechaVencimiento : null,
-      estado: c.estado,
-      fechaPago: c.fechaPago || null,
+      estado: "pendiente",
+      fechaPago: null,
     }));
 
     const resultado = await crearHonorarioConCuotas(honorarioDTO, payloadCuotas);
@@ -677,6 +724,7 @@ function ModalCrearContrato({
     <ModalPortal>
       <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
         <div
+          ref={dialogRef} role="dialog" aria-modal="true" aria-label="Crear contrato de honorarios" tabIndex={-1}
           className="relative w-full max-w-2xl bg-[var(--color-surface-card)] rounded-xl shadow-2xl
                    max-h-[90vh] overflow-y-auto animate-fade-up"
           onClick={(e) => e.stopPropagation()}
@@ -688,7 +736,7 @@ function ModalCrearContrato({
               Crear Contrato de Honorarios
             </h2>
             <button
-              onClick={onClose}
+              onClick={onClose} aria-label="Cerrar formulario" disabled={guardando}
               className="p-1.5 rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] transition-colors"
             >
               <X className="w-5 h-5" />
@@ -698,7 +746,7 @@ function ModalCrearContrato({
           <div className="p-6 space-y-6">
             {/* Error */}
             {formError && (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-start gap-2">
+              <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-red-500" />
                 <span>{formError}</span>
               </div>
@@ -707,7 +755,7 @@ function ModalCrearContrato({
             {/* Honorario base */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] mb-1.5">
+                <label htmlFor="contrato-monto-total" className="block text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] mb-1.5">
                   Monto Total (Iguala)
                 </label>
                 <input
@@ -725,7 +773,7 @@ function ModalCrearContrato({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] mb-1.5">
+                <label htmlFor="contrato-moneda" className="block text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] mb-1.5">
                   Moneda
                 </label>
                 <select
@@ -876,6 +924,7 @@ function ModalCrearContrato({
                           <button
                             type="button"
                             onClick={() => eliminarCuota(index)}
+                            aria-label={`Eliminar cuota ${index + 1}`}
                             className="p-1 rounded text-[var(--color-text-muted)] hover:text-red-500 hover:bg-red-50 transition-colors"
                           >
                             <X className="w-3.5 h-3.5" />
@@ -898,6 +947,7 @@ function ModalCrearContrato({
                         <input
                           type="text"
                           placeholder="Descripción"
+                          aria-label={`Descripción de cuota ${index + 1}`} maxLength={160}
                           value={cuota.descripcion}
                           onChange={(e) => actualizarCuota(index, "descripcion", e.target.value)}
                           className="w-full px-3 py-2 text-sm rounded-lg border border-[var(--color-surface-border)]
@@ -911,6 +961,7 @@ function ModalCrearContrato({
                             min="0"
                             step="0.01"
                             placeholder="Monto"
+                            aria-label={`Monto de cuota ${index + 1}`}
                             value={cuota.monto}
                             onChange={(e) => actualizarCuota(index, "monto", e.target.value)}
                             className="w-full px-3 py-2 text-sm rounded-lg border border-[var(--color-surface-border)]
@@ -924,8 +975,9 @@ function ModalCrearContrato({
                       <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr_120px] gap-3">
                         {/* Selector de Tipo de Vencimiento */}
                         <div>
-                          <label className="block text-xs text-[var(--color-text-muted)] mb-1">Programado por</label>
+                          <label htmlFor={`cuota-programacion-${index}`} className="block text-xs text-[var(--color-text-muted)] mb-1">Programado por</label>
                           <select
+                            id={`cuota-programacion-${index}`}
                             value={cuota.tipoVencimiento}
                             onChange={(e) => actualizarCuota(index, "tipoVencimiento", e.target.value as 'fecha' | 'hito')}
                             className="w-full px-3 py-2 text-sm rounded-lg border border-[var(--color-surface-border)] bg-[var(--color-surface-card)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-brand)]"
@@ -937,11 +989,12 @@ function ModalCrearContrato({
 
                         {/* Input dinámico (Fecha o Hito) */}
                         <div>
-                          <label className="block text-xs text-[var(--color-text-muted)] mb-1">
+                          <label htmlFor={`cuota-vencimiento-${index}`} className="block text-xs text-[var(--color-text-muted)] mb-1">
                             {cuota.tipoVencimiento === 'hito' ? 'Hito Procesal' : 'Fecha de vencimiento'}
                           </label>
                           {cuota.tipoVencimiento === 'hito' ? (
                             <input
+                              id={`cuota-vencimiento-${index}`}
                               type="text"
                               value={cuota.hitoVencimiento}
                               onChange={(e) => actualizarCuota(index, "hitoVencimiento", e.target.value)}
@@ -950,6 +1003,7 @@ function ModalCrearContrato({
                             />
                           ) : (
                             <input
+                              id={`cuota-vencimiento-${index}`}
                               type="date"
                               value={cuota.fechaVencimiento}
                               onChange={(e) => actualizarCuota(index, "fechaVencimiento", e.target.value)}
@@ -958,21 +1012,6 @@ function ModalCrearContrato({
                           )}
                         </div>
 
-                        <div>
-                          <label className="block text-xs text-[var(--color-text-muted)] mb-1">Estado</label>
-                          <select
-                            value={cuota.estado}
-                            onChange={(e) => actualizarCuota(index, "estado", e.target.value)}
-                            className="w-full px-3 py-2 text-sm rounded-lg border border-[var(--color-surface-border)]
-                                   bg-[var(--color-surface-card)] text-[var(--color-text-primary)]
-                                   focus:outline-none focus:border-[var(--color-brand)] focus:ring-1 focus:ring-[var(--color-brand)]
-                                   transition-all"
-                          >
-                            <option value="pendiente">Pendiente</option>
-                            <option value="pagado">Pagado</option>
-                            <option value="atrasado">Atrasado</option>
-                          </select>
-                        </div>
                       </div>
                     </div>
                   );
@@ -985,6 +1024,9 @@ function ModalCrearContrato({
               <h3 className="text-sm font-bold text-[var(--color-text-primary)] mb-4 flex items-center gap-2">
                 Calculadora de Reparto
               </h3>
+              <p className="mb-4 text-xs text-[var(--color-text-muted)]">
+                Las cuotas nuevas quedan pendientes. El registro de pagos se habilitará cuando exista un flujo transaccional versionado.
+              </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 {isAdmin ? (
                   <div className="flex items-center gap-3">
@@ -1001,10 +1043,10 @@ function ModalCrearContrato({
                   </div>
                 ) : <div />}
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)]">
+                  <label htmlFor="qa-finanzastab-1" className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)]">
                     Fondo de Oficina
                   </label>
-                  <select
+                  <select id="qa-finanzastab-1"
                     value={fondoOficina}
                     onChange={(e) => setFondoOficina(Number(e.target.value))}
                     className="w-full px-3 py-2.5 text-sm rounded-lg border border-[var(--color-surface-border)] bg-[var(--color-surface-card)] focus:border-[var(--color-brand)] outline-none"
@@ -1044,23 +1086,25 @@ function ModalCrearContrato({
                   </button>
                 </div>
                 {reparto.map((r, i) => (
-                  <div key={i} className="flex gap-3 mb-2 items-center">
+                  <div key={i} className="flex flex-wrap sm:flex-nowrap gap-3 mb-2 items-center">
                     <select
+                      aria-label={`Abogado del reparto ${i + 1}`}
                       value={r.abogadoId}
                       onChange={(e) => {
                         const newReparto = [...reparto];
                         newReparto[i].abogadoId = e.target.value;
                         setReparto(newReparto);
                       }}
-                      className="flex-1 px-3 py-2 text-sm rounded-lg border border-[var(--color-surface-border)] bg-white outline-none"
+                      className="min-w-0 basis-full sm:basis-auto flex-1 px-3 py-2 text-sm rounded-lg border border-[var(--color-surface-border)] bg-white outline-none"
                     >
                       <option value="">Seleccione un abogado...</option>
-                      {abogadosDisponibles.map((abg: any) => (
+                      {abogadosDisponibles.map((abg) => (
                         <option key={abg.id} value={abg.id}>{abg.nombre_completo}</option>
                       ))}
                     </select>
                     <div className="relative w-24">
                       <input
+                        aria-label={`Porcentaje del reparto ${i + 1}`}
                         type="number"
                         value={r.porcentaje}
                         onChange={(e) => {
@@ -1077,6 +1121,7 @@ function ModalCrearContrato({
                       {simboloMoneda} {((baseReparto * (parseFloat(r.porcentaje) || 0)) / 100).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                     </div>
                     <button
+                      aria-label={`Eliminar reparto ${i + 1}`}
                       type="button"
                       onClick={() => {
                         const newReparto = [...reparto];
@@ -1174,6 +1219,7 @@ function ModalRegistrarGasto({
   const [reembolsado, setReembolsado] = useState(false);
   const [observaciones, setObservaciones] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const dialogRef = useModalDialog(true, onClose, { disabled: guardando, lockScroll: true });
   const [formError, setFormError] = useState("");
 
   const handleGuardar = async () => {
@@ -1223,6 +1269,7 @@ function ModalRegistrarGasto({
     <ModalPortal>
       <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
         <div
+          ref={dialogRef} role="dialog" aria-modal="true" aria-label="Registrar gasto" tabIndex={-1}
           className="relative w-full max-w-md bg-[var(--color-surface-card)] rounded-xl shadow-2xl
                    max-h-[90vh] overflow-y-auto animate-fade-up"
           onClick={(e) => e.stopPropagation()}
@@ -1234,7 +1281,7 @@ function ModalRegistrarGasto({
               Registrar Gasto
             </h2>
             <button
-              onClick={onClose}
+              onClick={onClose} aria-label="Cerrar formulario" disabled={guardando}
               className="p-1.5 rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] transition-colors"
             >
               <X className="w-5 h-5" />
@@ -1243,17 +1290,17 @@ function ModalRegistrarGasto({
 
           <div className="p-6 space-y-4">
             {formError && (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 {formError}
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] mb-1.5">
+              <label htmlFor="gasto-concepto" className="block text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] mb-1.5">
                 Concepto
               </label>
               <input
-                id="gasto-concepto"
+                id="gasto-concepto" maxLength={160}
                 type="text"
                 value={concepto}
                 onChange={(e) => setConcepto(e.target.value)}
@@ -1267,7 +1314,7 @@ function ModalRegistrarGasto({
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] mb-1.5">
+                <label htmlFor="gasto-monto" className="block text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] mb-1.5">
                   Monto
                 </label>
                 <input
@@ -1285,7 +1332,7 @@ function ModalRegistrarGasto({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] mb-1.5">
+                <label htmlFor="gasto-fecha" className="block text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] mb-1.5">
                   Fecha
                 </label>
                 <input
@@ -1306,7 +1353,7 @@ function ModalRegistrarGasto({
               <button
                 type="button"
                 role="switch"
-                aria-checked={reembolsado}
+                aria-label="Gasto reembolsado" aria-checked={reembolsado}
                 onClick={() => setReembolsado(!reembolsado)}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full
                           border-2 border-transparent transition-colors duration-200
@@ -1326,11 +1373,11 @@ function ModalRegistrarGasto({
 
             {/* Observaciones */}
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] mb-1.5">
+              <label htmlFor="gasto-observaciones" className="block text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)] mb-1.5">
                 Observaciones
               </label>
               <textarea
-                id="gasto-observaciones"
+                id="gasto-observaciones" maxLength={1000}
                 rows={3}
                 value={observaciones}
                 onChange={(e) => setObservaciones(e.target.value)}
@@ -1385,6 +1432,8 @@ export default function FinanzasTab({ expedienteId, expediente }: FinanzasTabPro
   const [error, setError] = useState("");
   const [isModalContratoOpen, setIsModalContratoOpen] = useState(false);
   const [isModalGastoOpen, setIsModalGastoOpen] = useState(false);
+  const [cuotaParaPagar, setCuotaParaPagar] = useState<CuotaPago | null>(null);
+  const [pagoParaAnular, setPagoParaAnular] = useState<PagoRegistrado | null>(null);
 
   const { toasts, addToast, removeToast } = useToasts();
 
@@ -1405,8 +1454,19 @@ export default function FinanzasTab({ expedienteId, expediente }: FinanzasTabPro
   }, [expedienteId]);
 
   useEffect(() => {
-    cargarEstadoCuenta();
-  }, [cargarEstadoCuenta]);
+    let active = true;
+    obtenerEstadoCuenta(expedienteId).then((resultado) => {
+      if (!active) return;
+      setError(resultado.error ?? "");
+      setEstadoCuenta(resultado.data);
+      setIsLoading(false);
+    }).catch(() => {
+      if (!active) return;
+      setError("No se pudo cargar el estado de cuenta.");
+      setIsLoading(false);
+    });
+    return () => { active = false; };
+  }, [expedienteId]);
 
   const handleContratoCreado = () => {
     addToast("success", "Contrato de honorarios creado correctamente.");
@@ -1418,32 +1478,33 @@ export default function FinanzasTab({ expedienteId, expediente }: FinanzasTabPro
     cargarEstadoCuenta();
   };
 
+  const handlePagoRegistrado = () => {
+    addToast("success", "Pago registrado correctamente.");
+    cargarEstadoCuenta();
+  };
+
+  const handlePagoAnulado = () => {
+    addToast("success", "Pago anulado y registrado en auditoría.");
+    cargarEstadoCuenta();
+  };
+
   if (isLoading) {
     return <FinanzasSkeleton />;
   }
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
         {error}
       </div>
     );
   }
 
   if (!estadoCuenta?.honorario) {
-    const gastosExisten = estadoCuenta?.gastos && estadoCuenta.gastos.length > 0;
-
-    const handleIntentarCrearContrato = () => {
-      if (!gastosExisten) {
-        addToast("error", "Debe registrar gastos iniciales obligatorios");
-      } else {
-        setIsModalContratoOpen(true);
-      }
-    };
-
+    // El convenio establece la moneda necesaria para registrar los gastos.
     return (
       <div className="space-y-6 print:hidden">
-        <EmptyStateFinanzas onCrear={handleIntentarCrearContrato} />
+        <EmptyStateFinanzas onCrear={() => setIsModalContratoOpen(true)} />
 
         {isModalContratoOpen && (
           <ModalCrearContrato
@@ -1508,7 +1569,18 @@ export default function FinanzasTab({ expedienteId, expediente }: FinanzasTabPro
 
       <AlertasActivasPanel cuotas={cuotas} moneda={honorario.moneda} />
 
-      <TablaPlanPagos cuotas={cuotas} moneda={honorario.moneda} />
+      <TablaPlanPagos
+        cuotas={cuotas}
+        moneda={honorario.moneda}
+        contratoVigente={honorario.estadoContrato === "vigente"}
+        onRegistrarPago={setCuotaParaPagar}
+      />
+
+      <HistorialPagosPanel
+        pagos={estadoCuenta.pagos ?? []}
+        moneda={honorario.moneda}
+        onAnular={setPagoParaAnular}
+      />
 
       <ListaGastosOperativos
         gastos={gastos}
@@ -1580,6 +1652,25 @@ export default function FinanzasTab({ expedienteId, expediente }: FinanzasTabPro
           expedienteId={expedienteId}
           onClose={() => setIsModalGastoOpen(false)}
           onSuccess={handleGastoRegistrado}
+        />
+      )}
+
+      {cuotaParaPagar && (
+        <ModalRegistrarPago
+          expedienteId={expedienteId}
+          cuota={cuotaParaPagar}
+          moneda={honorario.moneda}
+          onClose={() => setCuotaParaPagar(null)}
+          onSuccess={handlePagoRegistrado}
+        />
+      )}
+
+      {pagoParaAnular && (
+        <ModalAnularPago
+          pago={pagoParaAnular}
+          moneda={honorario.moneda}
+          onClose={() => setPagoParaAnular(null)}
+          onSuccess={handlePagoAnulado}
         />
       )}
 

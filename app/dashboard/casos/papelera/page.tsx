@@ -11,8 +11,9 @@ import {
   eliminarExpedienteDefinitivo 
 } from "@/infrastructure/repositories/expedienteRepository";
 import { obtenerPerfilActual } from "@/infrastructure/repositories/usuarioRepository";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { ToastContainer, useToasts } from "@/components/ui/Toast";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 
 /* ── Estado badge design ────────────────────────────────────── */
 function getEstadoDesign(estado: string | undefined | null) {
@@ -42,6 +43,19 @@ export default function PapeleraExpedientesPage() {
   const [textoConfirmacion, setTextoConfirmacion] = useState("");
 
   const { toasts, addToast, removeToast } = useToasts();
+  const restoreDialogRef = useModalDialog(
+    !!expedienteARestaurar,
+    () => setExpedienteARestaurar(null),
+    { disabled: procesandoRestauracion },
+  );
+  const deleteDialogRef = useModalDialog(
+    !!expedienteAEliminar,
+    () => {
+      setExpedienteAEliminar(null);
+      setTextoConfirmacion("");
+    },
+    { disabled: procesandoEliminacion },
+  );
 
   /* ── Carga inicial ────────────────────────────────────────── */
   useEffect(() => {
@@ -131,8 +145,8 @@ export default function PapeleraExpedientesPage() {
         </div>
         <h2 className="text-2xl font-bold text-gray-900 mb-2">Acceso Denegado</h2>
         <p className="text-gray-500 mb-6">Solo los administradores pueden acceder a la Papelera de Expedientes.</p>
-        <Link href="/dashboard/casos">
-          <Button variant="primary">Volver a Expedientes</Button>
+        <Link href="/dashboard/casos" className={buttonClasses({ variant: "primary" })}>
+          Volver a Expedientes
         </Link>
       </div>
     );
@@ -163,6 +177,8 @@ export default function PapeleraExpedientesPage() {
           <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
+            aria-label="Buscar en la papelera de expedientes"
+            maxLength={120}
             placeholder="Buscar en la papelera por N° caso, título, partes..."
             className="w-full pl-10 pr-4 py-2 text-sm text-gray-900 bg-gray-50 border border-transparent rounded-lg focus:bg-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors outline-none"
             value={searchTerm}
@@ -261,14 +277,22 @@ export default function PapeleraExpedientesPage() {
       {/* Modal Restaurar */}
       {expedienteARestaurar && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
+          <div
+            ref={restoreDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="restaurar-expediente-titulo"
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200 focus:outline-none"
+          >
             <div className="p-6">
               <div className="flex items-center gap-4 mb-4">
                 <div className="flex-shrink-0 w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center">
                   <RefreshCw className="w-6 h-6 text-emerald-600" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-gray-900">¿Restaurar expediente?</h3>
+                  <h3 id="restaurar-expediente-titulo" className="text-lg font-bold text-gray-900">¿Restaurar expediente?</h3>
                   <p className="text-sm text-gray-500 font-mono mt-0.5">{expedienteARestaurar.numeroCaso}</p>
                 </div>
               </div>
@@ -276,10 +300,10 @@ export default function PapeleraExpedientesPage() {
                 Este expediente volverá al flujo normal y estará visible nuevamente para los abogados asignados.
               </p>
               <div className="flex justify-end gap-3">
-                <Button variant="secondary" onClick={() => setExpedienteARestaurar(null)} disabled={procesandoRestauracion} className="px-5">
+                <Button type="button" variant="secondary" onClick={() => setExpedienteARestaurar(null)} disabled={procesandoRestauracion} className="px-5">
                   Cancelar
                 </Button>
-                <Button variant="primary" onClick={handleRestaurar} disabled={procesandoRestauracion} className="px-5 bg-emerald-600 hover:bg-emerald-700 border-transparent focus:ring-emerald-500">
+                <Button type="button" variant="primary" onClick={handleRestaurar} disabled={procesandoRestauracion} className="px-5 bg-emerald-600 hover:bg-emerald-700 border-transparent focus:ring-emerald-500">
                   {procesandoRestauracion ? "Restaurando..." : "Sí, Restaurar"}
                 </Button>
               </div>
@@ -291,14 +315,22 @@ export default function PapeleraExpedientesPage() {
       {/* Modal Eliminar Definitivamente (Peligro Extremo) */}
       {expedienteAEliminar && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200 border border-red-100">
+          <div
+            ref={deleteDialogRef}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="eliminar-expediente-titulo"
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200 border border-red-100 focus:outline-none"
+          >
             <div className="p-6">
               <div className="flex items-center gap-4 mb-4">
                 <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
                   <AlertTriangle className="w-6 h-6 text-red-600" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-red-700">Peligro Extremo</h3>
+                  <h3 id="eliminar-expediente-titulo" className="text-lg font-bold text-red-700">Peligro Extremo</h3>
                   <p className="text-sm text-red-600/70 font-mono mt-0.5">{expedienteAEliminar.numeroCaso}</p>
                 </div>
               </div>
@@ -313,11 +345,13 @@ export default function PapeleraExpedientesPage() {
               </div>
 
               <div className="mb-6">
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
+                <label htmlFor="confirmar-eliminar-expediente" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
                   Escribe <span className="text-red-600 font-bold select-none">ELIMINAR</span> para confirmar
                 </label>
                 <input
+                  id="confirmar-eliminar-expediente"
                   type="text"
+                  maxLength={20}
                   value={textoConfirmacion}
                   onChange={(e) => setTextoConfirmacion(e.target.value.toUpperCase())}
                   className="w-full px-4 py-2.5 text-sm text-gray-900 bg-white border border-gray-300 rounded-lg focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none transition-colors font-mono uppercase"
@@ -326,10 +360,11 @@ export default function PapeleraExpedientesPage() {
               </div>
 
               <div className="flex justify-end gap-3">
-                <Button variant="secondary" onClick={() => { setExpedienteAEliminar(null); setTextoConfirmacion(""); }} disabled={procesandoEliminacion} className="px-5">
+                <Button type="button" variant="secondary" onClick={() => { setExpedienteAEliminar(null); setTextoConfirmacion(""); }} disabled={procesandoEliminacion} className="px-5">
                   Cancelar
                 </Button>
                 <Button 
+                  type="button"
                   variant="primary" 
                   onClick={handleEliminarDefinitivo} 
                   disabled={procesandoEliminacion || textoConfirmacion.trim().toUpperCase() !== "ELIMINAR"} 

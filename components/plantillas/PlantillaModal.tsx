@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { SelectField } from "@/components/ui/SelectField";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 import { TAGS_DISPONIBLES } from "@/domain/services/documentGenerator";
 
 /* ══════════════════════════════════════════════════════════════
@@ -50,6 +51,7 @@ export default function PlantillaModal({
   const [descripcion, setDescripcion] = useState("");
   const [contenido, setContenido] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const dialogRef = useModalDialog(isOpen, onClose, { disabled: guardando });
 
   /* ── Poblar formulario al abrir en modo edición ─────────── */
   useEffect(() => {
@@ -151,7 +153,12 @@ export default function PlantillaModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/20 backdrop-blur-sm p-4 sm:p-6"
     >
       <div
-        className="relative w-full max-w-4xl bg-white rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto animate-fade-up"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="plantilla-modal-titulo"
+        tabIndex={-1}
+        className="relative w-full max-w-4xl bg-white rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto animate-fade-up focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -161,7 +168,7 @@ export default function PlantillaModal({
               <FileText className="w-5 h-5 text-amber-600" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-gray-900">
+              <h2 id="plantilla-modal-titulo" className="text-base font-bold text-gray-900">
                 {esEdicion ? "Editar Plantilla" : "Nueva Plantilla"}
               </h2>
               <p className="text-xs text-gray-400">
@@ -181,13 +188,14 @@ export default function PlantillaModal({
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
               label="Nombre"
               id="plantilla-nombre"
               variant="light"
               placeholder="Ej: Poder General Amplio"
+              maxLength={160}
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
               required
@@ -207,6 +215,7 @@ export default function PlantillaModal({
             id="plantilla-descripcion"
             variant="light"
             placeholder="Breve descripción del uso de esta plantilla..."
+            maxLength={300}
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value)}
           />
@@ -223,9 +232,10 @@ export default function PlantillaModal({
               </label>
               <textarea
                 id="plantilla-contenido"
+                maxLength={50000}
                 value={contenido}
                 onChange={(e) => setContenido(e.target.value)}
-                placeholder="Escribe el contenido del documento. Usa los tags del panel derecho para insertar datos dinámicos..."
+                placeholder="Escribe el contenido del documento. Usa los tags disponibles para insertar datos dinámicos..."
                 className="w-full px-4 py-3 rounded-lg border border-[var(--color-surface-border)] bg-slate-50 text-[var(--color-text-primary)] text-sm leading-relaxed focus:outline-none focus:border-[var(--color-brand)] focus:ring-1 focus:ring-[var(--color-brand)] transition-all resize-y font-mono"
                 style={{ minHeight: "400px" }}
                 required

@@ -3,6 +3,7 @@ import { serverContext } from "../backend/server";
 import { createClient } from "../supabase/server";
 import { check, message, requireRole } from "../backend/context";
 import type { FirmRole } from "@/domain/types/database";
+import { validarPassword } from '@/domain/validation/password';
 
 export async function obtenerSuscripcionActual() {
   const { db, ctx } = await serverContext(false);
@@ -48,9 +49,16 @@ export async function crearInvitacionPortal(clientId: string, email: string) {
     return { success: false, error: message(e) };
   }
 }
-export async function aceptarInvitacion(invitationId: string) {
+export async function aceptarInvitacion(invitationId: string, password: string) {
   try {
+    const validationError = validarPassword(password);
+    if (validationError) throw new Error(validationError);
     const db = await createClient();
+    const user = await db.auth.getUser();
+    check(user.error);
+    if (!user.data.user) throw new Error('El enlace de invitación no es válido o ha vencido.');
+    const update = await db.auth.updateUser({ password });
+    check(update.error);
     const r = await db.rpc("accept_firm_invitation", {
       p_invitation_id: invitationId,
     });

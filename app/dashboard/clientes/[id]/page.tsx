@@ -6,26 +6,26 @@ import Link from "next/link";
 import {
   ArrowLeft,
   User,
-  Mail,
-  Phone,
   FolderOpen,
   Trash2,
-  Lock,
   ShieldAlert,
   KeyRound,
-  Briefcase,
-  MapPin,
 } from "lucide-react";
 import { Cliente } from "@/domain/entities/Cliente";
 import { Expediente } from "@/domain/entities/Expediente";
 import {
   obtenerClientePorId,
   obtenerExpedientesPorCliente,
-  actualizarCliente,
   eliminarCliente,
 } from "@/infrastructure/repositories/clienteRepository";
-import { Button } from "@/components/ui/Button";
-import { FormField } from "@/components/ui/FormField";
+import { actualizarClienteAction } from "@/infrastructure/actions/clienteActions";
+import { clienteInputSchema } from "@/domain/validation/cliente";
+import type { ClienteInput } from "@/domain/validation/cliente";
+import { recuperarAccesoPortal } from "@/infrastructure/repositories/clientePortalRepository";
+import { obtenerPerfilActual } from "@/infrastructure/repositories/usuarioRepository";
+import { Button, buttonClasses } from "@/components/ui/Button";
+
+const clienteInputClass = "w-full rounded-lg border border-[var(--color-surface-border)] bg-[var(--color-surface-card)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand)]";
 
 /* ── Helper: colores semánticos por estado procesal ──────────── */
 function getEstadoDesign(estado: string | undefined | null): string {
@@ -69,6 +69,7 @@ export default function DetalleClientePage() {
   const [cliente, setCliente] = useState<Cliente | null>(null);
   const [expedientes, setExpedientes] = useState<Expediente[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [eliminando, setEliminando] = useState(false);
   const [enviandoLink, setEnviandoLink] = useState(false);
@@ -87,26 +88,42 @@ export default function DetalleClientePage() {
   }, [toast]);
 
   /* ── Formulario de edición (campos granulares) ───────────────── */
-  const [formData, setFormData] = useState({
-    nombresLegales: "",
+  const [formData, setFormData] = useState<ClienteInput>({
+    tipoCliente: "persona",
+    etapaComercial: "potencial",
+    nombres: "",
     apellidoPaterno: "",
     apellidoMaterno: "",
     nombreEmpresa: "",
+    representanteLegal: "",
+    email: "",
     telefono: "",
+    direccion: "",
     ci: "",
     expedido: "",
+    nacionalidad: "",
+    fechaNacimiento: "",
+    estadoCivil: "",
+    profesion: "",
+    referidoPor: "",
+    contactoReferidor: "",
     telefonoLaboral: "",
     direccionOficina: "",
   });
-
-  /* ── Email (solo lectura, se muestra pero no se edita) ─────── */
-  const [emailDisplay, setEmailDisplay] = useState("");
+  const [validationError, setValidationError] = useState("");
 
   /* ── Initialization ─────────────────────────────────────────── */
   useEffect(() => {
     async function cargarData() {
       if (!id) return;
 
+      const perfil = await obtenerPerfilActual();
+      if (!perfil || perfil.rol === "cliente") {
+        router.replace("/dashboard");
+        return;
+      }
+
+      try {
       const [resCliente, resExpedientes] = await Promise.all([
         obtenerClientePorId(id),
         obtenerExpedientesPorCliente(id),
@@ -115,83 +132,89 @@ export default function DetalleClientePage() {
       if (resCliente) {
         setCliente(resCliente);
         setFormData({
-          nombresLegales: resCliente.nombresLegales || "",
+          tipoCliente: resCliente.tipoCliente ?? "persona",
+          etapaComercial: resCliente.etapaComercial ?? "activo",
+          nombres: resCliente.nombresLegales || "",
           apellidoPaterno: resCliente.apellidoPaterno || "",
           apellidoMaterno: resCliente.apellidoMaterno || "",
           nombreEmpresa: resCliente.nombreEmpresa || "",
+          representanteLegal: resCliente.representanteLegal || "",
+          email: resCliente.email?.includes("@temp.local") ? "" : (resCliente.email || ""),
           telefono: resCliente.telefono || "",
+          direccion: resCliente.direccion || "",
           ci: resCliente.ci || "",
           expedido: resCliente.expedido || "",
+          nacionalidad: resCliente.nacionalidad || "",
+          fechaNacimiento: resCliente.fechaNacimiento || "",
+          estadoCivil: resCliente.estadoCivil || "",
+          profesion: resCliente.profesion || "",
+          referidoPor: resCliente.referidoPor || "",
+          contactoReferidor: resCliente.contactoReferidor || "",
           telefonoLaboral: resCliente.telefonoLaboral || "",
           direccionOficina: resCliente.direccionOficina || "",
         });
-        const em = resCliente.email || "";
-        setEmailDisplay(em.includes("@temp.local") ? "" : em);
       }
       setExpedientes(resExpedientes);
-      setLoading(false);
+      } catch (error) {
+        setLoadError(error instanceof Error ? error.message : "No se pudo cargar el cliente.");
+      } finally {
+        setLoading(false);
+      }
     }
     cargarData();
   }, [id]);
 
   /* ── Helpers ────────────────────────────────────────────────── */
-  const actualizarCampo = (campo: string, valor: string) => {
+  const actualizarCampo = <K extends keyof ClienteInput>(campo: K, valor: ClienteInput[K]) => {
     setFormData((prev) => ({ ...prev, [campo]: valor }));
-  };
-
-  const construirNombre = (): string => {
-    if (formData.nombreEmpresa && !formData.nombresLegales && !formData.apellidoPaterno) {
-      return formData.nombreEmpresa.trim();
-    }
-    const nombrePersona = [formData.nombresLegales, formData.apellidoPaterno, formData.apellidoMaterno]
-      .filter(Boolean)
-      .join(" ")
-      .trim();
-    return nombrePersona || (formData.nombreEmpresa ? formData.nombreEmpresa.trim() : "Sin registrar");
+    setValidationError("");
   };
 
   /* ── Guardar cambios ───────────────────────────────────────── */
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
+    const validation = clienteInputSchema.safeParse(formData);
+    if (!validation.success) {
+      setValidationError(validation.error.issues[0]?.message ?? "Revisa los datos del cliente.");
+      return;
+    }
     setGuardando(true);
     setToast(null);
-
-    const success = await actualizarCliente(id, formData);
-
-    if (success) {
-      const nuevoNombre = construirNombre();
-      setCliente({
-        ...cliente!,
-        nombreCompleto: nuevoNombre,
-        nombresLegales: formData.nombresLegales,
-        apellidoPaterno: formData.apellidoPaterno,
-        apellidoMaterno: formData.apellidoMaterno,
-        telefono: formData.telefono,
-        ci: formData.ci,
-        expedido: formData.expedido,
-        telefonoLaboral: formData.telefonoLaboral,
-        direccionOficina: formData.direccionOficina,
-      });
-      showToast("success", "Datos del cliente actualizados correctamente.");
-    } else {
-      showToast("error", "Error al actualizar los datos del cliente.");
+    try {
+      const result = await actualizarClienteAction(id, validation.data);
+      if (!result.success || !result.data) {
+        showToast("error", result.error ?? "No se pudieron guardar los datos del cliente.");
+      } else {
+        setCliente(result.data);
+        showToast("success", "Datos del cliente actualizados correctamente.");
+      }
+    } catch (error) {
+      showToast("error", error instanceof Error ? error.message : "No se pudieron guardar los datos del cliente.");
+    } finally {
+      setGuardando(false);
     }
-    setGuardando(false);
   };
 
-  /* ── Restablecer contraseña (simulado) ─────────────────────── */
+  /* ── Solicitar recuperación real, con respuesta no enumerable ── */
   const handleResetPassword = async () => {
+    if (!cliente?.portalHabilitado) {
+      showToast("error", "Este cliente no tiene una cuenta de portal vinculada.");
+      return;
+    }
     setEnviandoLink(true);
     setToast(null);
-
-    /* Simulación de envío de correo vía Supabase Auth */
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    showToast(
-      "success",
-      `Se envió un enlace de restablecimiento a ${emailDisplay || "el correo del cliente"}.`
-    );
-    setEnviandoLink(false);
+    try {
+      const result = await recuperarAccesoPortal(id);
+      if (result.success) {
+        showToast("success", "Si existe una cuenta asociada a ese correo, recibirá instrucciones para recuperar el acceso.");
+      } else {
+        showToast("error", result.error ?? "No se pudo solicitar la recuperación. Inténtalo nuevamente.");
+      }
+    } catch {
+      showToast("error", "No se pudo solicitar la recuperación. Comprueba la conexión e inténtalo nuevamente.");
+    } finally {
+      setEnviandoLink(false);
+    }
   };
 
   /* ── Eliminar cliente ──────────────────────────────────────── */
@@ -224,6 +247,10 @@ export default function DetalleClientePage() {
     );
   }
 
+  if (loadError) {
+    return <div role="alert" className="p-6 text-[var(--color-danger)]">{loadError}<Link className="block mt-4 underline" href="/dashboard/clientes">Volver al Directorio</Link></div>;
+  }
+
   /* ── Render: Not found ─────────────────────────────────────── */
   if (!cliente) {
     return (
@@ -233,8 +260,8 @@ export default function DetalleClientePage() {
         </div>
         <h2 className="text-2xl font-bold text-gray-900 mb-1">Cliente no encontrado</h2>
         <p className="text-gray-500 mb-6">El cliente que busca no existe o fue eliminado.</p>
-        <Link href="/dashboard/clientes">
-          <Button variant="secondary">Volver al Directorio</Button>
+        <Link href="/dashboard/clientes" className={buttonClasses({ variant: "secondary" })}>
+          Volver al Directorio
         </Link>
       </div>
     );
@@ -268,11 +295,12 @@ export default function DetalleClientePage() {
 
       {/* ─── Header (una sola línea, alta densidad) ────────────── */}
       <header className="shrink-0 flex items-center gap-4 mb-3">
-        <Link href="/dashboard/clientes">
-          <Button variant="ghost" size="sm" className="text-gray-500 hover:text-gray-900">
-            <ArrowLeft className="w-4 h-4 mr-1.5" />
-            Volver
-          </Button>
+        <Link
+          href="/dashboard/clientes"
+          className={buttonClasses({ variant: "ghost", size: "sm", className: "text-gray-500 hover:text-gray-900" })}
+        >
+          <ArrowLeft className="w-4 h-4 mr-1.5" />
+          Volver
         </Link>
         <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
           <User className="w-4 h-4" />
@@ -296,145 +324,81 @@ export default function DetalleClientePage() {
           </div>
 
           {/* Card Body: Form */}
-          <form onSubmit={handleUpdate} className="flex-1 flex flex-col min-h-0">
+          <form onSubmit={handleUpdate} noValidate className="flex-1 flex flex-col min-h-0">
             <div className="flex-1 overflow-y-auto p-4">
-              <div className="grid grid-cols-2 gap-3">
-                {/* Nombres */}
-                <div className="col-span-2">
-                  <FormField
-                    id="nombresLegales"
-                    label="Nombres"
-                    variant="light"
-                    placeholder="Ej. María Elena"
-                    value={formData.nombresLegales}
-                    onChange={(e) => actualizarCampo("nombresLegales", e.target.value)}
-                    required
-                  />
-                </div>
-
-                {/* Apellidos */}
-                <FormField
-                  id="apellidoPaterno"
-                  label="Ap. Paterno"
-                  variant="light"
-                  placeholder="Ej. García"
-                  value={formData.apellidoPaterno}
-                  onChange={(e) => actualizarCampo("apellidoPaterno", e.target.value)}
-                  required
-                />
-                <FormField
-                  id="apellidoMaterno"
-                  label="Ap. Materno"
-                  variant="light"
-                  placeholder="Ej. Soliz"
-                  value={formData.apellidoMaterno}
-                  onChange={(e) => actualizarCampo("apellidoMaterno", e.target.value)}
-                />
-
-                {/* Email (Disabled) */}
-                <div className="space-y-1">
-                  <label htmlFor="email" className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-gray-400" />
-                    Correo
-                    <Lock className="w-3 h-3 text-gray-400" />
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-100 text-gray-500 text-sm cursor-not-allowed outline-none"
-                    value={emailDisplay}
-                    disabled
-                    title="El correo electrónico no se puede modificar desde esta vista."
-                  />
-                </div>
-
-                {/* Teléfono */}
-                <div className="space-y-1">
-                  <label htmlFor="telefono" className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-gray-400" />
-                    Celular
-                  </label>
-                  <input
-                    id="telefono"
-                    type="tel"
-                    placeholder="Ej. 70012345"
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 text-sm shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-400"
-                    value={formData.telefono}
-                    onChange={(e) => actualizarCampo("telefono", e.target.value)}
-                  />
-                </div>
-
-                {/* C.I. */}
-                <div className="space-y-1">
-                  <label htmlFor="ci" className="text-xs font-semibold text-gray-700">
-                    C.I.
-                  </label>
-                  <input
-                    id="ci"
-                    type="text"
-                    placeholder="Ej. 12345678"
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 text-sm shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-400"
-                    value={formData.ci}
-                    onChange={(e) => actualizarCampo("ci", e.target.value)}
-                  />
-                </div>
-
-                {/* Expedido */}
-                <div className="space-y-1">
-                  <label htmlFor="expedido" className="text-xs font-semibold text-gray-700">
-                    Expedido
-                  </label>
-                  <select
-                    id="expedido"
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 text-sm shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 outline-none transition-all text-gray-700 appearance-none cursor-pointer"
-                    value={formData.expedido}
-                    onChange={(e) => actualizarCampo("expedido", e.target.value)}
-                  >
-                    <option value="">—</option>
-                    <option value="LP">LP</option>
-                    <option value="CB">CB</option>
-                    <option value="SC">SC</option>
-                    <option value="OR">OR</option>
-                    <option value="PT">PT</option>
-                    <option value="TJ">TJ</option>
-                    <option value="CH">CH</option>
-                    <option value="BN">BN</option>
-                    <option value="PA">PA</option>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="space-y-1 text-xs font-semibold text-gray-700 sm:col-span-2">Etapa comercial
+                  <select className={clienteInputClass} value={formData.etapaComercial} onChange={(e) => actualizarCampo("etapaComercial", e.target.value as ClienteInput["etapaComercial"])}>
+                    <option value="potencial">Potencial</option><option value="activo">Activo</option><option value="inactivo">Inactivo</option>
                   </select>
-                </div>
-
-                {/* Teléfono Laboral */}
-                <div className="space-y-1">
-                  <label htmlFor="telefonoLaboral" className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
-                    <Briefcase className="w-3.5 h-3.5 text-gray-400" />
-                    Tel. Laboral
-                  </label>
-                  <input
-                    id="telefonoLaboral"
-                    type="tel"
-                    placeholder="Ej. 2-2440000"
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 text-sm shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-400"
-                    value={formData.telefonoLaboral}
-                    onChange={(e) => actualizarCampo("telefonoLaboral", e.target.value)}
-                  />
-                </div>
-
-                {/* Dirección Oficina */}
-                <div className="space-y-1">
-                  <label htmlFor="direccionOficina" className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-gray-400" />
-                    Oficina
-                  </label>
-                  <input
-                    id="direccionOficina"
-                    type="text"
-                    placeholder="Ej. Av. 6 de Agosto"
-                    className="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-gray-50/50 text-sm shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-400"
-                    value={formData.direccionOficina}
-                    onChange={(e) => actualizarCampo("direccionOficina", e.target.value)}
-                  />
-                </div>
+                </label>
+                {cliente.tipoCliente === "empresa" ? (
+                  <>
+                    <label className="space-y-1 text-xs font-semibold text-gray-700 sm:col-span-2">Razón social
+                      <input maxLength={200} className={clienteInputClass} value={formData.nombreEmpresa ?? ""} onChange={(e) => actualizarCampo("nombreEmpresa", e.target.value)} />
+                    </label>
+                    <label className="space-y-1 text-xs font-semibold text-gray-700 sm:col-span-2">Representante legal
+                      <input maxLength={150} className={clienteInputClass} value={formData.representanteLegal ?? ""} onChange={(e) => actualizarCampo("representanteLegal", e.target.value)} />
+                    </label>
+                  </>
+                ) : (
+                  <>
+                    <label className="space-y-1 text-xs font-semibold text-gray-700 sm:col-span-2">Nombres
+                      <input maxLength={120} className={clienteInputClass} value={formData.nombres ?? ""} onChange={(e) => actualizarCampo("nombres", e.target.value)} />
+                    </label>
+                    <label className="space-y-1 text-xs font-semibold text-gray-700">Apellido paterno
+                      <input maxLength={120} className={clienteInputClass} value={formData.apellidoPaterno ?? ""} onChange={(e) => actualizarCampo("apellidoPaterno", e.target.value)} />
+                    </label>
+                    <label className="space-y-1 text-xs font-semibold text-gray-700">Apellido materno
+                      <input maxLength={120} className={clienteInputClass} value={formData.apellidoMaterno ?? ""} onChange={(e) => actualizarCampo("apellidoMaterno", e.target.value)} />
+                    </label>
+                    <label className="space-y-1 text-xs font-semibold text-gray-700">C.I. / identificación
+                      <input maxLength={32} className={clienteInputClass} value={formData.ci ?? ""} onChange={(e) => actualizarCampo("ci", e.target.value)} />
+                    </label>
+                    <label className="space-y-1 text-xs font-semibold text-gray-700">Expedido
+                      <select className={clienteInputClass} value={formData.expedido ?? ""} onChange={(e) => actualizarCampo("expedido", e.target.value)}>
+                        <option value="">Sin especificar</option><option value="LP">La Paz</option><option value="SCZ">Santa Cruz</option><option value="CBBA">Cochabamba</option><option value="OR">Oruro</option><option value="PT">Potosí</option><option value="TJ">Tarija</option><option value="CH">Chuquisaca</option><option value="BE">Beni</option><option value="PD">Pando</option>
+                      </select>
+                    </label>
+                    <label className="space-y-1 text-xs font-semibold text-gray-700">Fecha de nacimiento
+                      <input type="date" className={clienteInputClass} value={formData.fechaNacimiento ?? ""} onChange={(e) => actualizarCampo("fechaNacimiento", e.target.value)} />
+                    </label>
+                    <label className="space-y-1 text-xs font-semibold text-gray-700">Nacionalidad
+                      <input maxLength={100} className={clienteInputClass} value={formData.nacionalidad ?? ""} onChange={(e) => actualizarCampo("nacionalidad", e.target.value)} />
+                    </label>
+                    <label className="space-y-1 text-xs font-semibold text-gray-700">Estado civil
+                      <select className={clienteInputClass} value={formData.estadoCivil ?? ""} onChange={(e) => actualizarCampo("estadoCivil", e.target.value)}>
+                        <option value="">Sin especificar</option><option value="Soltero/a">Soltero/a</option><option value="Casado/a">Casado/a</option><option value="Divorciado/a">Divorciado/a</option><option value="Viudo/a">Viudo/a</option>
+                      </select>
+                    </label>
+                    <label className="space-y-1 text-xs font-semibold text-gray-700">Profesión
+                      <input maxLength={120} className={clienteInputClass} value={formData.profesion ?? ""} onChange={(e) => actualizarCampo("profesion", e.target.value)} />
+                    </label>
+                  </>
+                )}
+                <label className="space-y-1 text-xs font-semibold text-gray-700">Correo electrónico
+                  <input type="email" maxLength={254} className={clienteInputClass} value={formData.email ?? ""} onChange={(e) => actualizarCampo("email", e.target.value)} />
+                </label>
+                <label className="space-y-1 text-xs font-semibold text-gray-700">Teléfono
+                  <input type="tel" maxLength={30} className={clienteInputClass} value={formData.telefono ?? ""} onChange={(e) => actualizarCampo("telefono", e.target.value)} />
+                </label>
+                <label className="space-y-1 text-xs font-semibold text-gray-700 sm:col-span-2">Dirección de domicilio / principal
+                  <textarea maxLength={300} className={clienteInputClass} rows={2} value={formData.direccion ?? ""} onChange={(e) => actualizarCampo("direccion", e.target.value)} />
+                </label>
+                <label className="space-y-1 text-xs font-semibold text-gray-700">Referido por
+                  <input maxLength={150} className={clienteInputClass} value={formData.referidoPor ?? ""} onChange={(e) => actualizarCampo("referidoPor", e.target.value)} />
+                </label>
+                <label className="space-y-1 text-xs font-semibold text-gray-700">Contacto del referidor
+                  <input maxLength={150} className={clienteInputClass} value={formData.contactoReferidor ?? ""} onChange={(e) => actualizarCampo("contactoReferidor", e.target.value)} />
+                </label>
+                <label className="space-y-1 text-xs font-semibold text-gray-700">Teléfono laboral
+                  <input type="tel" maxLength={30} className={clienteInputClass} value={formData.telefonoLaboral ?? ""} onChange={(e) => actualizarCampo("telefonoLaboral", e.target.value)} />
+                </label>
+                <label className="space-y-1 text-xs font-semibold text-gray-700">Dirección de oficina (alternativa)
+                  <input maxLength={300} className={clienteInputClass} value={formData.direccionOficina ?? ""} onChange={(e) => actualizarCampo("direccionOficina", e.target.value)} />
+                </label>
               </div>
+              {validationError && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{validationError}</p>}
             </div>
 
             {/* 2. El botón de Guardar ahora está anclado y nunca se esconde */}
@@ -448,6 +412,11 @@ export default function DetalleClientePage() {
 
         {/* ─── Panel Derecho: Historial y Danger Zone (lg:col-span-7) ── */}
         <div className="lg:col-span-7 flex flex-col gap-4 min-h-0">
+          <section aria-labelledby="cliente-areas" className="rounded-xl border border-[var(--color-surface-border)] bg-[var(--color-surface-card)] p-4">
+            <h2 id="cliente-areas" className="font-semibold">Áreas de sus expedientes</h2>
+            <p className="text-sm text-[var(--color-text-muted)]">La materia se selecciona en cada expediente; un cliente puede tener asuntos en varias áreas.</p>
+            <p>{Array.from(new Set(expedientes.map((e) => e.materia).filter(Boolean))).join(' · ') || 'Sin materias asociadas todavía.'}</p>
+          </section>
 
           {/* Historial Legal (absorbe espacio, scroll interno) */}
           <div className="flex-1 flex flex-col min-h-0 bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
@@ -500,10 +469,11 @@ export default function DetalleClientePage() {
                             {exp.materia}
                           </span>
                         </p>
-                        <Link href={`/dashboard/casos/${exp.id}`}>
-                          <button className="text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors flex items-center gap-1">
-                            Revisar Expediente &rarr;
-                          </button>
+                        <Link
+                          href={`/dashboard/casos/${exp.id}`}
+                          className="text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors flex items-center gap-1"
+                        >
+                          Revisar Expediente &rarr;
                         </Link>
                       </div>
                     </div>
@@ -529,13 +499,13 @@ export default function DetalleClientePage() {
                     Contraseña
                   </h3>
                   <p className="text-[11px] text-gray-500 leading-tight mb-3">
-                    Enviar enlace de restablecimiento al correo del cliente.
+                    {cliente.portalHabilitado ? 'El administrador puede enviar un enlace a la cuenta de portal vinculada.' : 'Este cliente no tiene una cuenta de portal vinculada.'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleResetPassword}
-                  disabled={enviandoLink}
+                  disabled={enviandoLink || !cliente.portalHabilitado}
                   className="w-full py-1.5 text-xs font-bold text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                 >
                   {enviandoLink ? (

@@ -6,6 +6,7 @@ import { obtenerAbogadosYSocios, compartirExpediente } from "@/infrastructure/re
 import type { UsuarioPerfil } from "@/domain/entities/UsuarioPerfil";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { useModalDialog } from '@/components/ui/useModalDialog';
 
 interface Props {
   expedienteId: string;
@@ -20,6 +21,7 @@ export function ModalCompartirExpediente({ expedienteId, usuarioActualId, onClos
   const [abogadoSeleccionado, setAbogadoSeleccionado] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const dialogRef = useModalDialog(true, onClose, { disabled: guardando, lockScroll: true });
 
   useEffect(() => {
     async function cargarColegas() {
@@ -55,6 +57,7 @@ export function ModalCompartirExpediente({ expedienteId, usuarioActualId, onClos
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-6">
       <div
+        ref={dialogRef} role="dialog" aria-modal="true" aria-label="Compartir expediente" tabIndex={-1}
         className="relative w-full max-w-md bg-[var(--color-surface)] rounded-xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200"
         onClick={(e) => e.stopPropagation()}
       >
@@ -75,7 +78,7 @@ export function ModalCompartirExpediente({ expedienteId, usuarioActualId, onClos
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col">
+        <form noValidate onSubmit={handleSubmit} className="flex flex-col">
           <div className="p-6">
             <Alert variant="error" visible={!!errorMsg}>
               {errorMsg}

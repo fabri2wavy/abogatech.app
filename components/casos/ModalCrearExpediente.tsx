@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X, FileSignature, CheckCircle2 } from "lucide-react";
 import { ExpedienteForm, ExpedienteFormValues } from "@/components/casos/ExpedienteForm";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 import type { ConfiguracionGlobal } from "@/domain/entities/ConfiguracionGlobal";
 import type { UsuarioPerfil } from "@/domain/entities/UsuarioPerfil";
 
@@ -30,13 +30,7 @@ export function ModalCrearExpediente({
   onClose,
   onSubmit,
 }: ModalCrearExpedienteProps) {
-  /* ESC cierre deshabilitado: el modal solo se cierra con X o Cancelar */
-
-  /* Prevent body scroll */
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = ""; };
-  }, []);
+  const dialogRef = useModalDialog(true, onClose, { disabled: isSubmitting, lockScroll: true });
 
   if (typeof document === "undefined") return null;
 
@@ -45,20 +39,27 @@ export function ModalCrearExpediente({
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 sm:p-6"
     >
       <div
-        className="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl flex flex-col max-h-[92vh] border border-slate-200"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-crear-expediente-titulo"
+        tabIndex={-1}
+        className="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl flex flex-col max-h-[92vh] border border-slate-200 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-8 py-5 border-b border-slate-100 flex-shrink-0">
-          <h3 className="text-xl font-bold text-slate-900 flex items-center gap-3">
+          <h3 id="modal-crear-expediente-titulo" className="text-xl font-bold text-slate-900 flex items-center gap-3">
             <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-blue-50 text-blue-600">
               <FileSignature className="w-5 h-5" />
             </span>
             Apertura de Expediente
           </h3>
           <button
+            type="button"
             onClick={onClose}
             disabled={isSubmitting}
+            aria-label="Cerrar modal"
             className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
           >
             <X className="w-5 h-5" />

@@ -1,0 +1,15 @@
+{
+  "scope": "Proveedor aislado, sin sesión de usuario ni datos de firmas; NO equivale a QA end-to-end",
+  "model": {
+    "http": 200,
+    "configuredModelAvailable": true
+  },
+  "chat": {
+    "responseReceived": true,
+    "expectedMarker": true
+  },
+  "pdf": {
+    "actualTextExtracted": true,
+    "providerReadContent": true
+  }
+}

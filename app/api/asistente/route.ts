@@ -2,7 +2,29 @@ import { NextResponse } from "next/server";
 import { serverContext } from "@/infrastructure/backend/server";
 import { requireRole } from "@/infrastructure/backend/context";
 
+import { AsistenteError, leerSolicitudAsistente, extraerTextoPdf, consultarGroq } from "@/infrastructure/services/asistente";
+
 export const runtime = "nodejs";
+
+const MAX_HISTORY_MESSAGES = 12;
+const MAX_MESSAGE_CHARS = 8_000;
+
+type ChatMessage = { role: "user" | "assistant"; content: string };
+
+function isChatHistory(value: unknown): ChatMessage[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .slice(-MAX_HISTORY_MESSAGES)
+    .filter(
+      (item): item is ChatMessage =>
+        !!item &&
+        typeof item === "object" &&
+        ((item as ChatMessage).role === "user" ||
+          (item as ChatMessage).role === "assistant") &&
+        typeof (item as ChatMessage).content === "string" &&
+        (item as ChatMessage).content.length <= MAX_MESSAGE_CHARS,
+    );
+}
 
 export async function POST(request: Request) {
   let session;
@@ -18,7 +40,9 @@ export async function POST(request: Request) {
   try {
     const { db: supabase, ctx } = session;
     const abogadoId = ctx.userId;
-    const { pregunta, archivo } = await request.json();
+    const body = await leerSolicitudAsistente(request);
+    const { pregunta, archivo } = body;
+    const history = isChatHistory(body.historial);
     const apiKey = process.env.GROQ_API_KEY;
 
     if (!apiKey) {
@@ -34,66 +58,16 @@ export async function POST(request: Request) {
       !abogadoId.trim() ||
       (pregunta != null && typeof pregunta !== "string") ||
       (archivo != null && typeof archivo !== "string") ||
-      (!pregunta?.trim() && !archivo)
+      (!(typeof pregunta === "string" && pregunta.trim()) && !archivo) ||
+      (typeof pregunta === "string" && pregunta.length > MAX_MESSAGE_CHARS)
     ) {
       return NextResponse.json(
-        { error: "Envía una consulta o un PDF y el ID del abogado." },
+        { error: "Envía una consulta o un PDF válido." },
         { status: 400 },
       );
     }
 
-    let textoDocumento = "";
-    if (archivo) {
-      if (archivo.length > 7_000_000) {
-        return NextResponse.json(
-          { error: "El PDF supera el límite de 5 MB." },
-          { status: 413 },
-        );
-      }
-      const buffer = Buffer.from(archivo, "base64");
-      if (buffer.subarray(0, 5).toString() !== "%PDF-") {
-        return NextResponse.json(
-          { error: "El archivo adjunto no es un PDF válido." },
-          { status: 400 },
-        );
-      }
-      const { PDFParse } = await import("pdf-parse");
-      const parser = new PDFParse({ data: buffer });
-      try {
-        const documento = await parser.getText({ pageJoiner: "" });
-        textoDocumento = documento.text.trim();
-      } catch {
-        return NextResponse.json(
-          {
-            error:
-              "No se pudo leer el PDF. Comprueba que no esté dañado ni protegido con contraseña.",
-          },
-          { status: 422 },
-        );
-      } finally {
-        await parser.destroy();
-      }
-      if (!textoDocumento) {
-        return NextResponse.json(
-          {
-            error:
-              "El PDF no contiene texto extraíble. Si es un escaneo, conviértelo con OCR antes de adjuntarlo.",
-          },
-          { status: 422 },
-        );
-      }
-      if (textoDocumento.length > 100_000) {
-        return NextResponse.json(
-          {
-            error:
-              "El documento es demasiado extenso. Adjunta solo las páginas que quieras analizar.",
-          },
-          { status: 413 },
-        );
-      }
-    }
-
-    console.log("🔍 Buscando datos en Supabase para el ID:", abogadoId);
+    const textoDocumento = archivo ? await extraerTextoPdf(archivo as string) : "";
 
     const { data: perfilAbogado, error: errorPerfil } = await supabase
       .from("profiles")
@@ -101,13 +75,16 @@ export async function POST(request: Request) {
       .eq("id", abogadoId)
       .single();
 
-    if (errorPerfil)
-      console.error("Error al buscar perfil:", errorPerfil.message);
+    if (errorPerfil) {
+      return NextResponse.json(
+        { error: "No se pudo cargar el perfil para el asistente." },
+        { status: 500 },
+      );
+    }
 
     const nombreDoctor = perfilAbogado
       ? `${perfilAbogado.nombres} ${perfilAbogado.apellido_paterno}`
       : "Abogado";
-    console.log("Identidad confirmada:", nombreDoctor);
 
     const { data: misExpedientes, error: errorExpedientes } = await supabase
       .from("cases")
@@ -122,9 +99,12 @@ export async function POST(request: Request) {
       .eq("firm_id", ctx.firmId)
       .limit(10);
 
-    if (errorExpedientes)
-      console.error("Error al buscar expedientes:", errorExpedientes.message);
-    console.log(`Expedientes encontrados: ${misExpedientes?.length || 0}`);
+    if (errorExpedientes) {
+      return NextResponse.json(
+        { error: "No se pudo cargar el contexto del asistente." },
+        { status: 500 },
+      );
+    }
 
     const systemPrompt = `
       Eres el asistente de inteligencia artificial de ABOGATECH, una plataforma de gestión legal.
@@ -143,56 +123,18 @@ export async function POST(request: Request) {
       Si el usuario adjunta un documento, prioriza el análisis de ese texto legal.
     `;
 
-    const response = await fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
-          messages: [
-            { role: "system", content: systemPrompt },
-            {
-              role: "user",
-              content:
-                (pregunta?.trim() || "Analiza el documento adjunto.") +
-                (textoDocumento
-                  ? `\n\nTexto del PDF adjunto:\n${textoDocumento}`
-                  : ""),
-            },
-          ],
-        }),
-        signal: AbortSignal.timeout(60_000),
-      },
-    );
-
-    if (!response.ok) {
-      console.error("Groq rechazó la solicitud. Estado HTTP:", response.status);
-      return NextResponse.json(
-        {
-          error:
-            response.status === 429
-              ? "Se alcanzó el límite de solicitudes de Groq. Intenta nuevamente en unos momentos."
-              : "No se pudo obtener una respuesta de Groq. Revisa la clave y el modelo configurados en el servidor.",
-        },
-        { status: response.status === 429 ? 429 : 502 },
-      );
-    }
-
-    const completion = await response.json();
-    const respuesta = completion.choices?.[0]?.message?.content;
-    if (typeof respuesta !== "string" || !respuesta.trim()) {
-      return NextResponse.json(
-        { error: "Groq devolvió una respuesta vacía." },
-        { status: 502 },
-      );
-    }
+    const respuesta = await consultarGroq([
+      { role: "system", content: systemPrompt },
+      ...history,
+      { role: "user", content: ((typeof pregunta === "string" ? pregunta.trim() : "") || "Analiza el documento adjunto.") + (textoDocumento ? `\n\nTexto del PDF adjunto:\n${textoDocumento}` : "") },
+    ]);
     return NextResponse.json({ respuesta });
   } catch (error) {
-    console.error("Falla crítica en el endpoint:", error);
+    if (error instanceof AsistenteError) return NextResponse.json({ error: error.message }, { status: error.status });
+    console.error(
+      "Falla crítica en el endpoint del asistente:",
+      error instanceof Error ? error.name : "Error desconocido",
+    );
     return NextResponse.json(
       { error: "Fallo el procesamiento." },
       { status: 500 },

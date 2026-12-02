@@ -18,6 +18,7 @@ import {
 } from "@/infrastructure/actions/plantillasActions";
 import { TAGS_DISPONIBLES } from "@/domain/services/documentGenerator";
 import { ToastContainer, useToasts } from "@/components/ui/Toast";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 
 /* ══════════════════════════════════════════════════════════════
    Constantes de estilo por tipo de plantilla
@@ -185,6 +186,7 @@ function PreviewModal({
   onDescargar,
   copiado,
 }: PreviewModalProps) {
+  const dialogRef = useModalDialog(isOpen, onClose);
   if (!isOpen) return null;
 
   return createPortal(
@@ -192,7 +194,12 @@ function PreviewModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/20 backdrop-blur-sm p-4 sm:p-6"
     >
       <div
-        className="relative w-full max-w-3xl bg-white rounded-xl shadow-2xl max-h-[90vh] flex flex-col animate-fade-up"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="preview-documento-titulo"
+        tabIndex={-1}
+        className="relative w-full max-w-3xl bg-white rounded-xl shadow-2xl max-h-[90vh] flex flex-col animate-fade-up focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -202,7 +209,7 @@ function PreviewModal({
               <FileText className="w-5 h-5 text-emerald-600" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-gray-900">
+              <h2 id="preview-documento-titulo" className="text-base font-bold text-gray-900">
                 Documento Generado
               </h2>
               <p className="text-xs text-gray-400">{nombrePlantilla}</p>
@@ -210,6 +217,7 @@ function PreviewModal({
           </div>
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={onCopiar}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg
                          border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
@@ -228,6 +236,7 @@ function PreviewModal({
               )}
             </button>
             <button
+              type="button"
               onClick={onDescargar}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg
                          border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
@@ -237,6 +246,7 @@ function PreviewModal({
               Descargar
             </button>
             <button
+              type="button"
               onClick={onClose}
               className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
               aria-label="Cerrar preview"

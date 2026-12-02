@@ -1,6 +1,8 @@
 import { browserContext } from "../backend/browser";
 import { fullName, check, message } from "../backend/context";
 import { list, profiles } from "../backend/data";
+import { validarPassword } from "@/domain/validation/password";
+import { actualizarPerfilAction } from '../actions/perfilActions';
 import type { UsuarioPerfil } from "@/domain/entities/UsuarioPerfil";
 export type { UsuarioPerfil };
 export function mapearUsuario(fila: {
@@ -65,29 +67,14 @@ export async function actualizarPerfilPropio(datos: {
   apellidoMaterno: string;
   telefono: string;
 }): Promise<{ success: boolean; error?: string }> {
-  try {
-    const { db, ctx } = await browserContext(false);
-    const r = await db
-      .from("profiles")
-      .update({
-        nombres: datos.nombres,
-        apellido_paterno: datos.apellidoPaterno,
-        apellido_materno: datos.apellidoMaterno,
-        telefono: datos.telefono,
-      })
-      .eq("id", ctx.userId)
-      .select("id")
-      .single();
-    check(r.error);
-    return { success: true };
-  } catch (e) {
-    return { success: false, error: message(e) };
-  }
+  return actualizarPerfilAction(datos);
 }
 export async function cambiarContrasena(
   nuevaContrasena: string,
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    const validationError = validarPassword(nuevaContrasena);
+    if (validationError) return { success: false, error: validationError };
     const { db } = await browserContext(false);
     const r = await db.auth.updateUser({ password: nuevaContrasena });
     check(r.error);

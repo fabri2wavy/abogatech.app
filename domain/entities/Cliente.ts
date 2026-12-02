@@ -4,6 +4,7 @@ export interface Cliente {
   email: string;
   telefono: string;
   rol: string;
+  portalHabilitado?: boolean;
 
   tipoCliente?: "persona" | "empresa";
   etapaComercial?: "potencial" | "activo" | "inactivo";

@@ -1,73 +1,76 @@
 "use server";
 import { serverContext } from "../backend/server";
 import { authAdmin } from "../backend/admin";
+import { headers } from "next/headers";
 import { check, message, requireRole } from "../backend/context";
 import type { MiembroEquipo } from "@/domain/entities/MiembroEquipo";
-type DatosNuevoMiembro = Omit<MiembroEquipo, "id" | "estadoLaboral"> & {
-  password: string;
-};
-export async function registrarNuevoMiembro(
-  datos: DatosNuevoMiembro,
+import { invitacionInputSchema, miembroInputSchema } from '@/domain/validation/personas';
+export async function invitarNuevoMiembro(
+  datos: { email: string; rol: Exclude<MiembroEquipo["rol"], "cliente"> },
 ): Promise<
-  { success: true; data: MiembroEquipo } | { success: false; error: string }
+  { success: true } | { success: false; error: string }
 > {
-  let newUser: string | undefined;
+  let invitationId: string | undefined;
+  const parsed = invitacionInputSchema.safeParse(datos);
+  if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
   try {
     const { db, ctx } = await serverContext();
     requireRole(ctx, ["admin"]);
-    if (!datos.email?.trim() || !datos.password || datos.password.length < 8)
-      throw new Error(
-        "Indica un correo y una contraseña de al menos 8 caracteres.",
-      );
-    const admin = authAdmin();
-    const result = await admin.auth.admin.createUser({
-      email: datos.email.trim(),
-      password: datos.password,
-      email_confirm: true,
-    });
-    check(result.error);
-    newUser = result.data.user?.id;
-    if (!newUser) throw new Error("No se pudo crear el usuario.");
-    const r = await db.rpc("app_save_member", {
-      p_firm_id: ctx.firmId,
-      p_user_id: newUser,
-      p_fields: {
-        nombres: datos.nombres,
-        apellido_paterno: datos.apellidoPaterno,
-        apellido_materno: datos.apellidoMaterno,
-        telefono: datos.telefono,
-        role: datos.rol,
-        cargo: datos.cargo,
-        especialidad: datos.especialidad,
-        estado_laboral: "activo",
-      },
-      p_create: true,
-    });
-    check(r.error);
-    const { password: unusedPassword, ...member } = datos;
-    void unusedPassword;
-    return {
-      success: true,
-      data: { ...member, id: newUser, estadoLaboral: "activo" },
-    };
-  } catch (e) {
-    if (newUser) {
-      const cleanup = await authAdmin().auth.admin.deleteUser(newUser);
-      if (cleanup.error)
-        return {
-          success: false,
-          error:
-            message(e) +
-            " No se pudo retirar la cuenta Auth recién creada; requiere revisión administrativa.",
-        };
+    const email = parsed.data.email;
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error("Ingresa un correo electrónico válido (máximo 254 caracteres).");
     }
-    return { success: false, error: message(e) };
+
+    const invitation = await db.rpc("create_staff_invitation", {
+      p_firm_id: ctx.firmId,
+      p_email: email,
+      p_role: parsed.data.rol,
+      p_expires_in_days: 7,
+    });
+    check(invitation.error);
+    invitationId = invitation.data as string;
+    if (!invitationId) throw new Error("No se pudo crear la invitación.");
+
+    const requestHeaders = await headers();
+    const originHeader = requestHeaders.get("origin");
+    const hostHeader = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+    if (!originHeader || !hostHeader) throw new Error("No se pudo validar el origen de la solicitud.");
+    const origin = new URL(originHeader);
+    if (origin.host.toLowerCase() !== hostHeader.toLowerCase() || !["https:", "http:"].includes(origin.protocol)) {
+      throw new Error("El origen de la solicitud no es válido.");
+    }
+    const redirect = new URL("/accept-invitation", origin.origin);
+    redirect.searchParams.set("invitation", invitationId);
+
+    const emailResult = await authAdmin().auth.admin.inviteUserByEmail(email, {
+      redirectTo: redirect.toString(),
+    });
+    if (emailResult.error) throw new Error("Supabase no pudo enviar el correo de invitación.");
+    return { success: true };
+  } catch (e) {
+    if (invitationId) {
+      try {
+        const { db } = await serverContext(false);
+        const cleanup = await db.rpc("revoke_firm_invitation", {
+          p_invitation_id: invitationId,
+        });
+        if (cleanup.error) {
+          return { success: false, error: "No se envió el correo y no se pudo revocar la invitación pendiente. Revísala en Supabase." };
+        }
+      } catch {
+        return { success: false, error: "No se envió el correo y no se pudo confirmar la revocación de la invitación pendiente. Revísala en Supabase." };
+      }
+    }
+    return { success: false, error: e instanceof Error ? e.message : message(e) };
   }
 }
 export async function actualizarMiembroAction(
   id: string,
   datos: Partial<MiembroEquipo>,
 ): Promise<{ success: boolean; error?: string }> {
+  const parsed = miembroInputSchema.safeParse(datos);
+  if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
+  datos = parsed.data;
   try {
     const { db, ctx } = await serverContext();
     requireRole(ctx, ["admin"]);

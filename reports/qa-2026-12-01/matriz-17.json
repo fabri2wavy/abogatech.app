@@ -1,0 +1,148 @@
+{
+  "fecha": "2026-12-01",
+  "alcance": "Revisión local; evidencia remota aportada el 30/11, sin confirmar cambios posteriores en producción.",
+  "resumen": {
+    "Validación final": 9,
+    "Aplicar SQL": 2,
+    "Cumplido local": 3,
+    "Cambios pendientes": 3
+  },
+  "observaciones": [
+    {
+      "id": "F01",
+      "estado": "Validación final",
+      "tema": "Crear expedientes",
+      "avance": "Los metadatos aportados el 30/11 contienen app_save_case; la prueba SQL local con esas definiciones pasa. La ausencia de la función ya no es una brecha acreditada.",
+      "falta": "Crear y recuperar un expediente desde la aplicación con una cuenta de prueba, comprobando permisos y persistencia en el proyecto conectado.",
+      "evidencia": "evidencia-remota.json; tests/qa-nov30-database.test.ts"
+    },
+    {
+      "id": "F02",
+      "estado": "Validación final",
+      "tema": "ABOGATECH IA",
+      "avance": "El 30/11 el proveedor respondió al chat y leyó el contenido de un PDF sintético. Existe validación de sesión y rol en la ruta de la aplicación.",
+      "falta": "Recorrido completo con sesión, chat y adjunto; verificar la configuración del hosting si se desea cerrar producción. El endpoint añade contexto de expedientes: usar datos de prueba.",
+      "evidencia": "reports/qa-2026-11-30/provider.json; app/api/asistente/route.ts"
+    },
+    {
+      "id": "F04",
+      "estado": "Aplicar SQL",
+      "tema": "Finanzas y anulación de pagos",
+      "avance": "app_create_agreement aparece en la evidencia remota. La propuesta SQL local permite reemplazar un pago anulado conservando sus imputaciones históricas y añade bloqueos de filas.",
+      "falta": "Aplicar la corrección de anulación e imputaciones, y validar el circuito financiero real. La prueba en memoria no acredita despliegue ni concurrencia entre sesiones.",
+      "evidencia": "APLICAR-CORRECCIONES-BACKEND.sql; tests/qa-nov30-database.test.ts"
+    },
+    {
+      "id": "F06",
+      "estado": "Cumplido local",
+      "tema": "Teléfono y C.I. boliviana",
+      "avance": "La validación exige número de C.I., admite complemento separado por guion y mantiene Expedido aparte. Rechaza formatos alfabéticos extranjeros; el teléfono exige al menos siete dígitos.",
+      "falta": "Brecha de formato atendida y cubierta por pruebas. Es validación sintáctica; no consulta ni certifica identidad ante SEGIP.",
+      "evidencia": "domain/validation/cliente.ts; tests/qa-nov30.test.ts"
+    },
+    {
+      "id": "F07",
+      "estado": "Cumplido local",
+      "tema": "Área del cliente",
+      "avance": "Conforme a tu aclaración, el área se selecciona como materia del expediente. El detalle del cliente muestra las áreas de sus expedientes, sin duplicar un campo libre en Clientes.",
+      "falta": "La brecha se resuelve con el criterio funcional acordado. No corresponde exigir una nueva columna de área en clients.",
+      "evidencia": "app/dashboard/clientes/[id]/page.tsx; components/casos/ExpedienteForm.tsx"
+    },
+    {
+      "id": "S03",
+      "estado": "Validación final",
+      "tema": "Invitaciones y contraseñas",
+      "avance": "La invitación se envía por correo. La aceptación pide establecer contraseña; existe una regla compartida de 12 a 128 caracteres. La configuración local fija mínimo 12.",
+      "falta": "Confirmar el mínimo en Supabase Auth remoto y probar invitación, establecimiento de contraseña y acceso. config.toml local no cambia el proyecto remoto.",
+      "evidencia": "domain/validation/password.ts; infrastructure/actions/firmaActions.ts; supabase/config.toml"
+    },
+    {
+      "id": "S04",
+      "estado": "Validación final",
+      "tema": "Recuperación y MFA",
+      "avance": "Existen recuperación, alta TOTP, verificación del código y pantalla de Seguridad. Middleware y contexto comprueban el segundo factor para usuarios que lo tienen configurado.",
+      "falta": "Verificar correo de recuperación, alta con autenticador, salida y nuevo ingreso con TOTP. Confirmar ajustes remotos. No se acredita exigencia de MFA mediante políticas SQL.",
+      "evidencia": "components/auth/MfaPanel.tsx; infrastructure/repositories/mfaRepository.ts; middleware.ts"
+    },
+    {
+      "id": "S05",
+      "estado": "Aplicar SQL",
+      "tema": "Permisos y aislamiento entre firmas",
+      "avance": "La propuesta exige membresía activa para acceder a Agenda e impide cambiar firma, creador o identidad del evento. La prueba local rechaza traslado de evento y acceso del creador suspendido.",
+      "falta": "Aplicar SQL y repetir la matriz de permisos con administrador, abogado y cliente de dos firmas; incluir inserción, actualización, cambio de rol y protección de auditoría.",
+      "evidencia": "APLICAR-CORRECCIONES-BACKEND.sql; tests/qa-nov30-database.test.ts"
+    },
+    {
+      "id": "S07",
+      "estado": "Cambios pendientes",
+      "tema": "Longitud y validación de entradas",
+      "avance": "Clientes valida longitudes en servidor; varios formularios, IA y contraseñas tienen límites. Se observan nuevos maxLength en Equipo, Perfil y formularios secundarios.",
+      "falta": "Completar validación fuera de la interfaz: actualizarMiembroAction transmite campos al RPC sin validar longitudes; actualizarPerfilPropio escribe directamente. Verificar restricciones equivalentes en BD.",
+      "evidencia": "infrastructure/actions/equipoActions.ts; infrastructure/repositories/usuarioRepository.ts"
+    },
+    {
+      "id": "S08",
+      "estado": "Validación final",
+      "tema": "Portal y recuperación del cliente",
+      "avance": "El restablecimiento exige administrador y cuenta portal vinculada; usa el correo real de esa cuenta. La prueba SQL local comprueba acceso del cliente a su caso y exclusión de otro.",
+      "falta": "Repetir con una cuenta real de prueba del portal y comprobar correo de recuperación, caso propio y rechazo de casos ajenos en el proyecto conectado.",
+      "evidencia": "infrastructure/repositories/clientePortalRepository.ts; tests/qa-nov30-database.test.ts"
+    },
+    {
+      "id": "U16",
+      "estado": "Cumplido local",
+      "tema": "Reportes, filtros y exportación",
+      "avance": "Hay período y moneda; se excluyen pagos anulados y no se mezclan monedas. La prueba autenticada del 30/11 validó fechas invertidas, consulta, libro Excel y contenido de impresión.",
+      "falta": "Cumplido local con PDF mediante «Imprimir o guardar PDF». No hay descarga directa de un archivo PDF. Falta conciliación de cifras reales si se exige cierre de producción.",
+      "evidencia": "components/reportes/ReportesPeriodo.tsx; reports/qa-2026-11-30/reporte-browser.json"
+    },
+    {
+      "id": "A01",
+      "estado": "Validación final",
+      "tema": "Etiquetas de formularios",
+      "avance": "Se asociaron etiquetas en Clientes, Expedientes, Equipo, Perfil y formularios secundarios. El formulario de alta de cliente no presentó campos sin nombre en la prueba del 30/11.",
+      "falta": "Completar inventario y recorrido de todos los estados de formularios secundarios, incluidos campos dinámicos y condicionales. La prueba de un formulario no certifica cobertura global.",
+      "evidencia": "components/ui/FormField.tsx; components/ui/SelectField.tsx; browser-verificado.json"
+    },
+    {
+      "id": "A02",
+      "estado": "Validación final",
+      "tema": "Nombres accesibles de controles",
+      "avance": "Los controles de cierre y de Plantillas tienen nombres accesibles; los eventos del calendario reciben aria-label. Se observan nombres añadidos en controles financieros.",
+      "falta": "Verificar controles dinámicos, eventos de calendario y acciones de tablas con tecnología de asistencia. El código y las capturas por sí solos no cierran esta comprobación.",
+      "evidencia": "components/plantillas/PlantillasTable.tsx; components/agenda/CalendarioInteractivo.tsx"
+    },
+    {
+      "id": "A03",
+      "estado": "Validación final",
+      "tema": "Modales, foco y teclado",
+      "avance": "El hook compartido contiene Tab y Shift+Tab, aísla el fondo, cierra el modal superior con Escape y devuelve el foco. La prueba de navegador del componente pasó, incluso con modales anidados.",
+      "falta": "El defecto del hook está corregido. Falta acreditar que todos los diálogos reales lo aplican correctamente, incluidos confirmaciones, carga, errores y apertura condicional.",
+      "evidencia": "components/ui/useModalDialog.ts; reports/qa-2026-11-30/modal-browser.json"
+    },
+    {
+      "id": "A07",
+      "estado": "Cambios pendientes",
+      "tema": "Errores y avisos accesibles",
+      "avance": "FormField y SelectField relacionan errores; Clientes usa aria-describedby; varios avisos y los de Perfil usan alert/status.",
+      "falta": "Registrar gasto todavía muestra formError en un div sin role=alert ni región live. Unificar avisos y vincular los errores de campos restantes antes de cerrar el hallazgo.",
+      "evidencia": "app/dashboard/casos/[id]/FinanzasTab.tsx, bloque ModalRegistrarGasto; components/ui/FormField.tsx"
+    },
+    {
+      "id": "R02",
+      "estado": "Cambios pendientes",
+      "tema": "Búsqueda y paginación en servidor",
+      "avance": "Clientes tiene búsqueda en Supabase, conteo y páginas de 25 filas. La función list evita truncamiento al recuperar bloques.",
+      "falta": "Agenda y Equipo siguen acumulando listas completas y filtrando en memoria. Implementar consultas por rango/página y búsqueda remota para esos listados y probar volumen.",
+      "evidencia": "infrastructure/repositories/clienteRepository.ts; agendaRepository.ts; equipoRepository.ts"
+    },
+    {
+      "id": "R04",
+      "estado": "Validación final",
+      "tema": "Diseño móvil a 375 píxeles",
+      "avance": "La evidencia del 30/11 registra ocho pantallas sin desbordamiento. Clientes usa tarjetas; la IA móvil se abre desde la barra superior y el widget se oculta durante modales.",
+      "falta": "Validar calendario con eventos reales de prueba, textos largos, estado Completado y avisos; repetir las pantallas afectadas por cambios posteriores. No hay cierre visual global acreditado.",
+      "evidencia": "reports/qa-2026-11-30/browser-verificado.json; DashboardClientLayout.module.css"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useModalDialog } from '@/components/ui/useModalDialog';
 import { createPortal } from "react-dom";
 import { X, CalendarDays, CheckCircle2 } from "lucide-react";
 import type { InformeAvance } from "@/domain/entities/InformeAvance";
@@ -38,23 +39,19 @@ export default function CrearInformeModal({
   const [medidasPrecautorias, setMedidasPrecautorias] = useState("");
   const [comentario, setComentario] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const dialogRef = useModalDialog(true, onClose, { disabled: isSubmitting, lockScroll: true });
 
   const mesesDisponibles = generarMesesRecientes(12);
 
-  // 1. Bloquear scroll del fondo para que la pantalla principal no se mueva
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!mesAnio.trim()) return;
+    if (!mesAnio.trim()) { setError('Selecciona el mes del informe.'); return; }
 
     setIsSubmitting(true);
-    await onSave({
+    setError('');
+    try { await onSave({
       expedienteId,
       mesAnio,
       resumenProceso: resumenProceso.trim() || undefined,
@@ -62,8 +59,8 @@ export default function CrearInformeModal({
       medidasPrecautorias: medidasPrecautorias.trim() || undefined,
       comentario: comentario.trim() || undefined,
       creadoPor,
-    });
-    setIsSubmitting(false);
+    }); } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar el informe.'); }
+    finally { setIsSubmitting(false); }
   };
 
   // Evitar error de hidratación si el document aún no existe
@@ -73,6 +70,7 @@ export default function CrearInformeModal({
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 sm:p-6">
       <div
+        ref={dialogRef} role="dialog" aria-modal="true" aria-label="Nuevo informe de avance" tabIndex={-1}
         className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl flex flex-col max-h-[92vh] border border-slate-200 animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
@@ -88,6 +86,7 @@ export default function CrearInformeModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
+            aria-label="Cerrar informe de avance"
             className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors disabled:opacity-50"
           >
             <X className="w-5 h-5" />
@@ -96,13 +95,14 @@ export default function CrearInformeModal({
 
         {/* ── Body con Scroll Interno ── */}
         <div className="flex-1 overflow-y-auto px-8 py-6">
-          <form id="informe-form" onSubmit={handleSubmit} className="space-y-4">
+          <form id="informe-form" noValidate onSubmit={handleSubmit} className="space-y-4">
+            {error && <p role="alert">{error}</p>}
             {/* Mes / Año */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+              <label htmlFor="qa-crearinformemodal-1" className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
                 Período (Mes / Año) <span className="text-rose-500">*</span>
               </label>
-              <select
+              <select id="qa-crearinformemodal-1"
                 value={mesAnio}
                 onChange={(e) => setMesAnio(e.target.value)}
                 className={`${inp} appearance-none cursor-pointer font-medium`}
@@ -119,10 +119,10 @@ export default function CrearInformeModal({
             {/* Grid de 2 columnas para el resto de textareas */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                <label htmlFor="qa-crearinformemodal-2" className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
                   Resumen del Proceso
                 </label>
-                <textarea
+                <textarea id="qa-crearinformemodal-2"
                   value={resumenProceso}
                   onChange={(e) => setResumenProceso(e.target.value)}
                   rows={2}
@@ -133,10 +133,10 @@ export default function CrearInformeModal({
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                <label htmlFor="qa-crearinformemodal-3" className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
                   Estado Actual
                 </label>
-                <textarea
+                <textarea id="qa-crearinformemodal-3"
                   value={estadoActual}
                   onChange={(e) => setEstadoActual(e.target.value)}
                   rows={2}
@@ -147,10 +147,10 @@ export default function CrearInformeModal({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                <label htmlFor="qa-crearinformemodal-4" className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
                   Medidas Precautorias
                 </label>
-                <textarea
+                <textarea id="qa-crearinformemodal-4"
                   value={medidasPrecautorias}
                   onChange={(e) => setMedidasPrecautorias(e.target.value)}
                   rows={2}
@@ -161,10 +161,10 @@ export default function CrearInformeModal({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                <label htmlFor="qa-crearinformemodal-5" className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
                   Comentario Adicional
                 </label>
-                <textarea
+                <textarea id="qa-crearinformemodal-5"
                   value={comentario}
                   onChange={(e) => setComentario(e.target.value)}
                   rows={2}

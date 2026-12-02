@@ -125,8 +125,8 @@ export default function PerfilPage() {
       setMensajePassword({ tipo: "error", texto: "La nueva contraseña es obligatoria." });
       return;
     }
-    if (passwordData.nueva.length < 6) {
-      setMensajePassword({ tipo: "error", texto: "La contraseña debe tener al menos 6 caracteres." });
+    if (passwordData.nueva.length < 12 || passwordData.nueva.length > 128) {
+      setMensajePassword({ tipo: "error", texto: "La contraseña debe tener entre 12 y 128 caracteres." });
       return;
     }
     if (passwordData.nueva !== passwordData.confirmar) {
@@ -226,9 +226,10 @@ export default function PerfilPage() {
           </p>
         </div>
 
-        <form onSubmit={handleGuardarPerfil} className="p-6 space-y-6">
+        <form noValidate onSubmit={handleGuardarPerfil} className="p-6 space-y-6">
           {mensajePerfil && (
             <div
+              role={mensajePerfil.tipo === "error" ? "alert" : "status"}
               className={`p-4 rounded-xl border flex items-center gap-3 text-sm font-medium ${
                 mensajePerfil.tipo === "success"
                   ? "bg-emerald-50 border-emerald-200 text-emerald-800"
@@ -253,6 +254,7 @@ export default function PerfilPage() {
               <input
                 id="perfilNombres"
                 type="text"
+                maxLength={120}
                 className={INPUT}
                 value={formData.nombres}
                 onChange={(e) => setFormData({ ...formData, nombres: e.target.value })}
@@ -268,6 +270,7 @@ export default function PerfilPage() {
               <input
                 id="perfilApellidoPaterno"
                 type="text"
+                maxLength={120}
                 className={INPUT}
                 value={formData.apellidoPaterno}
                 onChange={(e) => setFormData({ ...formData, apellidoPaterno: e.target.value })}
@@ -283,6 +286,7 @@ export default function PerfilPage() {
               <input
                 id="perfilApellidoMaterno"
                 type="text"
+                maxLength={120}
                 className={INPUT}
                 value={formData.apellidoMaterno}
                 onChange={(e) => setFormData({ ...formData, apellidoMaterno: e.target.value })}
@@ -298,6 +302,7 @@ export default function PerfilPage() {
               <input
                 id="perfilTelefono"
                 type="tel"
+                maxLength={30}
                 className={INPUT}
                 value={formData.telefono}
                 onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
@@ -309,13 +314,13 @@ export default function PerfilPage() {
           {/* Campos de solo lectura */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className={LABEL}>Correo Electrónico</label>
-              <input type="text" disabled readOnly value={perfil.email} className={INPUT_DISABLED} />
+              <label htmlFor="qa-page-1" className={LABEL}>Correo Electrónico</label>
+              <input id="qa-page-1" type="text" disabled readOnly value={perfil.email} className={INPUT_DISABLED} />
               <p className="text-xs text-gray-400">El correo no puede ser modificado.</p>
             </div>
             <div className="space-y-2">
-              <label className={LABEL}>Rol</label>
-              <input type="text" disabled readOnly value={rolLabel} className={INPUT_DISABLED} />
+              <label htmlFor="qa-page-2" className={LABEL}>Rol</label>
+              <input id="qa-page-2" type="text" disabled readOnly value={rolLabel} className={INPUT_DISABLED} />
               <p className="text-xs text-gray-400">Solo un administrador puede cambiar tu rol.</p>
             </div>
           </div>
@@ -343,9 +348,10 @@ export default function PerfilPage() {
           </p>
         </div>
 
-        <form onSubmit={handleCambiarContrasena} className="p-6 space-y-6">
+        <form noValidate onSubmit={handleCambiarContrasena} className="p-6 space-y-6">
           {mensajePassword && (
             <div
+              role={mensajePassword.tipo === "error" ? "alert" : "status"}
               className={`p-4 rounded-xl border flex items-center gap-3 text-sm font-medium ${
                 mensajePassword.tipo === "success"
                   ? "bg-emerald-50 border-emerald-200 text-emerald-800"
@@ -374,13 +380,16 @@ export default function PerfilPage() {
                   className={INPUT + " pr-12"}
                   value={passwordData.nueva}
                   onChange={(e) => setPasswordData({ ...passwordData, nueva: e.target.value })}
-                  placeholder="Mín. 6 caracteres"
+                  placeholder="Entre 12 y 128 caracteres"
+                  minLength={12}
+                  maxLength={128}
                 />
                 <button
                   type="button"
                   onClick={() => setMostrarPassword(!mostrarPassword)}
+                  aria-label={mostrarPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-pressed={mostrarPassword}
                   className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 transition-colors"
-                  tabIndex={-1}
                 >
                   {mostrarPassword ? (
                     <EyeOff className="w-5 h-5" />
@@ -400,6 +409,7 @@ export default function PerfilPage() {
                 id="confirmarContrasena"
                 type={mostrarPassword ? "text" : "password"}
                 className={INPUT}
+                maxLength={128}
                 value={passwordData.confirmar}
                 onChange={(e) => setPasswordData({ ...passwordData, confirmar: e.target.value })}
                 placeholder="Repite la contraseña"

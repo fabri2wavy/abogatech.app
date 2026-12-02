@@ -42,7 +42,9 @@ export function SelectField({
       <label htmlFor={id} className={styles.label}>
         {label}
       </label>
-      <select id={id} className={selectClasses} {...selectProps}>
+      <select id={id} className={selectClasses} {...selectProps}
+        aria-invalid={error ? true : selectProps['aria-invalid']}
+        aria-describedby={[selectProps['aria-describedby'], error ? `${id}-error` : undefined].filter(Boolean).join(' ') || undefined}>
         {placeholder && <option value="">{placeholder}</option>}
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -50,7 +52,7 @@ export function SelectField({
           </option>
         ))}
       </select>
-      {error && <p className={styles.errorText}>{error}</p>}
+      {error && <p id={`${id}-error`} role="alert" className={styles.errorText}>{error}</p>}
     </div>
   );
 }

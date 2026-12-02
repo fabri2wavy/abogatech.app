@@ -14,6 +14,7 @@ import { ToastContainer, useToasts } from "@/components/ui/Toast";
 /* ── Props ─────────────────────────────────────────────────── */
 interface InformesAvanceTabProps {
   expedienteId: string;
+  soloLectura?: boolean;
 }
 
 /* ── Skeleton de carga ─────────────────────────────────────── */
@@ -36,7 +37,7 @@ function InformesSkeleton() {
 }
 
 /* ── Componente principal ──────────────────────────────────── */
-export default function InformesAvanceTab({ expedienteId }: InformesAvanceTabProps) {
+export default function InformesAvanceTab({ expedienteId, soloLectura = false }: InformesAvanceTabProps) {
   const [informes, setInformes] = useState<InformeAvance[]>([]);
   const [cargando, setCargando] = useState(true);
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -93,7 +94,9 @@ export default function InformesAvanceTab({ expedienteId }: InformesAvanceTabPro
             Registro periódico del estado y evolución del expediente.
           </p>
         </div>
+        {!soloLectura && (
         <button
+          type="button"
           onClick={() => setModalAbierto(true)}
           className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white
                      bg-blue-600 rounded-lg shadow-sm hover:bg-blue-700
@@ -103,6 +106,7 @@ export default function InformesAvanceTab({ expedienteId }: InformesAvanceTabPro
           <Plus className="w-4 h-4" />
           Nuevo Informe
         </button>
+        )}
       </div>
 
       {/* Contenido */}
@@ -118,8 +122,9 @@ export default function InformesAvanceTab({ expedienteId }: InformesAvanceTabPro
             Sin informes registrados
           </p>
           <p className="text-xs text-gray-400 mt-1 max-w-xs">
-            Presiona &quot;Nuevo Informe&quot; para registrar el primer avance del
-            caso.
+            {soloLectura
+              ? "Tu equipo legal aún no publicó informes periódicos para este caso."
+              : 'Presiona "Nuevo Informe" para registrar el primer avance del caso.'}
           </p>
         </div>
       ) : (

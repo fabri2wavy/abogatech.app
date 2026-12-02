@@ -1,4 +1,9 @@
 "use server";
+import {
+  validarCuotasIniciales,
+  validarRegistroPago,
+  validarMotivoAnulacion,
+} from "@/domain/validation/finanzas";
 import { serverContext } from "../backend/server";
 import { list, one, insert, profiles } from "../backend/data";
 import { message, requireRole, check, fullName } from "../backend/context";
@@ -7,6 +12,7 @@ import {
   mapInstallment,
   mapExpense,
   paidByInstallment,
+  installmentsWithPaymentState,
   currency,
   assertSingleCurrency,
   todayBO,
@@ -25,6 +31,10 @@ import type {
   ReporteFinancieroGlobal,
   AlertaCuotaVencida,
   FilaReporteFinanciero,
+  PagoRegistrado,
+  CreatePagoDTO,
+  MetodoPago,
+  EstadoPago,
 } from "@/domain/entities/Finanzas";
 async function dataset() {
   const { db, ctx } = await serverContext();
@@ -41,6 +51,7 @@ async function dataset() {
     agreements,
     installments,
     payments,
+    allocations,
     paid: paidByInstallment(payments, allocations),
   };
 }
@@ -102,14 +113,46 @@ export async function obtenerEstadoCuenta(
         }),
       );
     }
+    const cuotasExpediente = d.installments
+      .filter((i) => i.agreement_id === a?.id)
+      .sort((x, y) => x.numero - y.numero);
+    const cuotaPorId = new Map(cuotasExpediente.map((i) => [i.id, i]));
+    const pagosExpediente = d.payments
+      .filter((p) => p.case_id === expedienteId)
+      .sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at));
+    const registradores = await profiles(
+      d.db,
+      pagosExpediente.flatMap((p) => (p.registrado_por ? [p.registrado_por] : [])),
+    );
+    const pagos: PagoRegistrado[] = pagosExpediente.map((p) => {
+      const alloc = d.allocations.find((al) => al.payment_id === p.id);
+      const cuota = alloc ? cuotaPorId.get(alloc.installment_id) : undefined;
+      return {
+        id: p.id,
+        expedienteId: p.case_id,
+        cuotaId: alloc?.installment_id ?? null,
+        cuotaDescripcion: cuota?.descripcion ?? null,
+        monto: Number(p.monto),
+        moneda: currency(p.moneda),
+        metodo: p.metodo as MetodoPago,
+        estado: p.estado as EstadoPago,
+        fechaPago: p.fecha_pago,
+        referencia: p.referencia ?? null,
+        observaciones: p.observaciones ?? null,
+        registradoPorNombre: fullName(
+          p.registrado_por ? registradores.get(p.registrado_por) : undefined,
+        ),
+        anuladoAt: p.anulado_at ?? null,
+        creadoEn: p.created_at,
+      };
+    });
+
     return {
       data: {
         honorario,
-        cuotas: d.installments
-          .filter((i) => i.agreement_id === a?.id)
-          .sort((a, b) => a.numero - b.numero)
-          .map((i) => mapInstallment(i, d.paid.get(i.id) ?? 0)),
+        cuotas: cuotasExpediente.map((i) => mapInstallment(i, d.paid.get(i.id) ?? 0)),
         gastos: expenses.map(mapExpense),
+        pagos,
       },
       error: null,
     };
@@ -124,6 +167,7 @@ export async function crearHonorarioConCuotas(
   try {
     const { db, ctx } = await serverContext();
     requireRole(ctx, ["admin", "finanzas"]);
+    validarCuotasIniciales(cuotas);
     const r = await db.rpc("app_create_agreement", {
       p_firm_id: ctx.firmId,
       p_data: data,
@@ -297,6 +341,160 @@ export async function obtenerAlertasCuotasVencidas(): Promise<
       });
     }
     return { data: result, error: null };
+  } catch (e) {
+    return { data: null, error: message(e) };
+  }
+}
+
+export type DetalleFinancieroGlobal = {
+  acuerdos: Rows["fee_agreements"][];
+  cuotas: Rows["fee_installments"][];
+  pagos: Rows["payments"][];
+  asignaciones: Rows["payment_allocations"][];
+  gastos: Rows["case_expenses"][];
+  esquemas: Rows["compensation_schemes"][];
+  reglas: Rows["compensation_rules"][];
+  distribuciones: Rows["payment_distributions"][];
+  expedientes: Rows["cases"][];
+};
+
+/** Consulta los registros financieros reales de la firma con el JWT de la sesión. */
+export async function obtenerDetalleFinancieroGlobal(): Promise<
+  RepositoryResponse<DetalleFinancieroGlobal>
+> {
+  try {
+    const { db, ctx } = await serverContext();
+    requireRole(ctx, ["admin", "finanzas"]);
+    const [acuerdos, cuotas, pagos, asignaciones, gastos, esquemas, reglas, distribuciones, expedientes] = await Promise.all([
+      list(db, ctx, "fee_agreements"),
+      list(db, ctx, "fee_installments"),
+      list(db, ctx, "payments"),
+      list(db, ctx, "payment_allocations"),
+      list(db, ctx, "case_expenses"),
+      list(db, ctx, "compensation_schemes"),
+      list(db, ctx, "compensation_rules"),
+      list(db, ctx, "payment_distributions"),
+      list(db, ctx, "cases"),
+    ]);
+    return {
+      data: { acuerdos, cuotas: installmentsWithPaymentState(cuotas, pagos, asignaciones), pagos, asignaciones, gastos, esquemas, reglas, distribuciones, expedientes },
+      error: null,
+    };
+  } catch (e) {
+    return { data: null, error: message(e) };
+  }
+}
+
+/** Registra un pago imputado a una cuota vigente y genera distribuciones si existe esquema. */
+export async function registrarPagoCuota(
+  dto: CreatePagoDTO,
+): Promise<RepositoryResponse<PagoRegistrado>> {
+  try {
+    const { db, ctx } = await serverContext();
+    requireRole(ctx, ["admin", "finanzas"]);
+    const installment = await one(db, ctx, "fee_installments", dto.cuotaId);
+    const agreement = await one(db, ctx, "fee_agreements", installment.agreement_id);
+
+    if (agreement.case_id !== dto.expedienteId) {
+      throw new Error("La cuota seleccionada no pertenece a este expediente.");
+    }
+    if (agreement.estado !== "vigente") {
+      throw new Error("Solo se pueden registrar pagos sobre contratos vigentes.");
+    }
+    if (installment.estado === "cancelado") {
+      throw new Error("No se puede registrar un pago sobre una cuota cancelada.");
+    }
+
+    const [payments, allocations] = await Promise.all([
+      list(db, ctx, "payments"),
+      list(db, ctx, "payment_allocations"),
+    ]);
+    const paidMap = paidByInstallment(payments, allocations);
+    const paid = paidMap.get(installment.id) ?? 0;
+    const saldoPendiente = Math.max(0, Number(installment.monto) - paid);
+
+    const validationError = validarRegistroPago(
+      dto.monto,
+      saldoPendiente,
+      dto.metodo,
+      dto.fechaPago,
+    );
+    if (validationError) throw new Error(validationError);
+
+    const montoRedondeado = Math.round(dto.monto * 100) / 100;
+    const payment = await insert(db, ctx, "payments", {
+      case_id: dto.expedienteId,
+      monto: montoRedondeado,
+      moneda: agreement.moneda,
+      metodo: dto.metodo,
+      estado: "registrado",
+      fecha_pago: dto.fechaPago,
+      referencia: dto.referencia?.trim() || null,
+      observaciones: dto.observaciones?.trim() || null,
+      registrado_por: ctx.userId,
+    });
+
+    try {
+      await insert(db, ctx, "payment_allocations", {
+        payment_id: payment.id,
+        installment_id: installment.id,
+        monto: montoRedondeado,
+      });
+    } catch (allocErr) {
+      await db.from("payments").delete().eq("id", payment.id).eq("firm_id", ctx.firmId);
+      throw allocErr;
+    }
+
+    if (agreement.compensation_scheme_id) {
+      const distRes = await db.rpc("generate_payment_distributions", {
+        p_payment_id: payment.id,
+        p_agreement_id: agreement.id,
+      });
+      check(distRes.error);
+    }
+
+    const registradores = await profiles(db, [ctx.userId]);
+    return {
+      data: {
+        id: payment.id,
+        expedienteId: payment.case_id,
+        cuotaId: installment.id,
+        cuotaDescripcion: installment.descripcion,
+        monto: Number(payment.monto),
+        moneda: currency(payment.moneda),
+        metodo: payment.metodo as MetodoPago,
+        estado: payment.estado as EstadoPago,
+        fechaPago: payment.fecha_pago,
+        referencia: payment.referencia ?? null,
+        observaciones: payment.observaciones ?? null,
+        registradoPorNombre: fullName(registradores.get(ctx.userId)),
+        anuladoAt: payment.anulado_at ?? null,
+        creadoEn: payment.created_at,
+      },
+      error: null,
+    };
+  } catch (e) {
+    return { data: null, error: message(e) };
+  }
+}
+
+/** Anula de forma inmutable un pago registrado mediante `void_payment` dejando traza de auditoría. */
+export async function anularPago(
+  pagoId: string,
+  motivo: string,
+): Promise<RepositoryResponse<null>> {
+  try {
+    const { db, ctx } = await serverContext();
+    requireRole(ctx, ["admin", "finanzas"]);
+    const validationError = validarMotivoAnulacion(motivo);
+    if (validationError) throw new Error(validationError);
+
+    const res = await db.rpc("void_payment", {
+      p_payment_id: pagoId,
+      p_reason: motivo.trim(),
+    });
+    check(res.error);
+    return { data: null, error: null };
   } catch (e) {
     return { data: null, error: message(e) };
   }

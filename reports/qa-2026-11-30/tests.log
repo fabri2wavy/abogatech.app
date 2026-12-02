@@ -1,0 +1,62 @@
+
+> crm-legal-frontend@0.1.0 test
+> node --import tsx --test tests/*.test.ts tests/*.test.mjs
+
+✔ agenda accepts a positive event range (3.7823ms)
+✔ agenda rejects missing, invalid, equal and reversed dates (0.4331ms)
+✔ vencimiento exacto y past_due coinciden con la política exportada (1.4918ms)
+✔ la selección no inventa membresías ni elige otra firma silenciosamente (0.5311ms)
+✔ abonos parciales y pagos anulados no se cuentan como cuotas enteras pagadas (34.3819ms)
+✔ permite crear persona potencial sin inventar correo ni campos fuera del esquema (4.8638ms)
+✔ exige datos de activo y muestra error para teléfono no válido (1.0235ms)
+✔ acepta C.I. boliviana con complemento y teléfonos internacionales (0.4014ms)
+✔ empresa potencial exige dirección y representante según el formulario (0.4744ms)
+✔ rechaza textos que exceden los límites máximos de longitud (0.5852ms)
+✔ RPC: aislamiento, vencimiento, transacciones y compatibilidad con el esquema exportado (3291.6805ms)
+▶ Día 2: políticas y persistencia del esquema exportado (LOCAL)
+  ✔ IA: abogado solo lee el caso asignado, cliente y Firma B no leen contexto interno (29.7046ms)
+  ✔ Clientes: persona/empresa, potencial/activo, opcionales y edición recuperados desde SQL (46.5786ms)
+  ✔ Clientes: RLS rechaza rol sin permiso, otra firma y cambio de firm_id (9.1953ms)
+  ✔ Agenda: estados persistentes, rango SQL, borrado creador/admin y aislamiento (17.6013ms)
+  ✔ Backend pendiente: exportación carece de trigger de auditoría de Agenda (2.7892ms)
+  ✔ Backend pendiente: creador puede trasladar un evento sin expediente a otra firma mediante SQL directo (4.8407ms)
+  ✔ Finanzas: RPC de convenio funciona sin gasto inicial y crea cuotas pendientes (18.2058ms)
+  ✔ Finanzas: distribución no duplica, anulación conserva imputaciones que bloquean un nuevo pago (33.5454ms)
+✔ Día 2: políticas y persistencia del esquema exportado (LOCAL) (3308.2428ms)
+✔ IA: JSON inválido y cuerpos grandes se rechazan antes de parsear (49.9706ms)
+✔ IA: parser real extrae contenido y rechaza PDF corrupto, vacío y sobredimensionado (2233.2188ms)
+✔ IA: errores del proveedor simulados localmente, sin llamadas de red (4.8655ms)
+✔ Finanzas: rechaza manipulación de cuotas pagadas antes de invocar RPC (0.7142ms)
+✔ Finanzas: listado no declara pagada una cuota sin pagos registrados (24.1034ms)
+✔ IA: roles cliente y finanzas rechazados por la misma guarda del endpoint (0.5769ms)
+✔ Agenda: abrir día completo conserva el día seleccionado en Bolivia (0.9179ms)
+✔ Agenda: eliminar se ofrece solo al administrador o creador (0.2622ms)
+✔ Clientes: valida fechas reales y conserva fecha opcional vacía (5.4448ms)
+✔ Regresión estructural UI: convenio sin gasto previo, carga y errores del modal (2.9091ms)
+✔ Correcciones con definiciones remotas: Agenda, portal y anulación (solo memoria) (3246.2509ms)
+✔ CI boliviana: rechaza letras y documentos extranjeros, conserva complemento (6.1609ms)
+✔ Contraseñas: límites 12 y 128 compartidos (0.3288ms)
+✔ Paginación: rangos contiguos y filtros sin operadores PostgREST (1.7513ms)
+✔ Reportes: días inclusivos en Bolivia y fechas imposibles (24.689ms)
+✔ Reportes: no mezcla monedas ni cuenta anulados y aplica período (1.7437ms)
+✔ identity rejects matching QA and production refs (3.3615ms)
+✔ identity rejects absent QA and production refs (0.2873ms)
+✔ identity rejects a host different from the pinned project (0.3166ms)
+✔ identity rejects an empty marker (0.2479ms)
+✔ identity rejects URL credentials, query, fragment, path and non-HTTPS (0.5305ms)
+✔ cleanup refuses an ID owned by another run (3.2946ms)
+✔ cleanup refuses a run row transferred to another firm (1.9516ms)
+✔ cleanup treats delete exceptions as pending and never broadens the predicate (0.7558ms)
+✔ cleanup verifies successful deletion after exact ID and firm checks (0.8851ms)
+✔ insert reconciliation finds a committed insert when its response was lost (2.455ms)
+✔ restore verifies original state after the update response is lost (0.6051ms)
+✔ restore failure is reported without throwing (0.3999ms)
+✔ --plan runs without credentials and makes no Supabase request (209.6285ms)
+ℹ tests 49
+ℹ suites 0
+ℹ pass 49
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4051.7245

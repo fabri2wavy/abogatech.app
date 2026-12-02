@@ -1,0 +1,10 @@
+import { createRequire } from 'node:module';
+const require=createRequire('C:/Users/Fabricio/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
+const {chromium}=require('playwright');
+const browser=await chromium.launch({headless:false,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--remote-debugging-port=9223','--remote-debugging-address=127.0.0.1']});
+const page=await (await browser.newContext()).newPage();
+await page.goto('http://127.0.0.1:3000/login',{waitUntil:'domcontentloaded',timeout:60000});
+await page.evaluate(()=>{document.title='PRUEBA QA ABOGATECH';const banner=document.createElement('div');banner.textContent='VENTANA DE PRUEBA QA - Inicia sesión aquí';banner.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#173d62;color:white;padding:14px;text-align:center;font:16px Arial';document.body.append(banner);});
+await page.bringToFront();
+console.log('Ventana de prueba lista. Sin registro de credenciales.');
+await new Promise(resolve=>browser.on('disconnected',resolve));

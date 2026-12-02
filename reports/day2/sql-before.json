@@ -1,0 +1,7 @@
+{
+  "supabase/migrations/202610090001_frontend_adapters.sql": "e8cedcee255843a1efd36ad22ab34b5ab024eee21371b4b01054d38eb0fa03aa",
+  "supabase/migrations/202610090002_trial_seven_days.sql": "fabb5757c6cc7f859ef300960abc4595b49cd11ef672929f4a9af8de300f7686",
+  "supabase/migrations/202611160001_repositorio.sql": "19d6341d8ad87cafbcbb1e0e1fc5461282c9abcdcf848c55fd3996e402ba5630",
+  "supabase/snippets/Untitled query 695.sql": "b695cd878d5433676936e38f0dd511023d8988e274a948e7a64085166896e952",
+  "tests/fixtures/schema.sql": "e27f66e31c20f8444e5e12f037d2e16ed8fe3b4a2475a6f17ca980d9710737a8"
+}

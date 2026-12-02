@@ -1,0 +1,1129 @@
+[
+  {
+    "evidencia": {
+      "columnas": [
+        {
+          "tipo": "uuid",
+          "tabla": "agenda_events",
+          "columna": "id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "agenda_events",
+          "columna": "firm_id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "agenda_events",
+          "columna": "case_id",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "agenda_events",
+          "columna": "titulo",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "text",
+          "tabla": "agenda_events",
+          "columna": "descripcion",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "agenda_events",
+          "columna": "fecha_inicio",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "agenda_events",
+          "columna": "fecha_fin",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "agenda_event_type",
+          "tabla": "agenda_events",
+          "columna": "tipo",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "agenda_event_status",
+          "tabla": "agenda_events",
+          "columna": "estado",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "agenda_events",
+          "columna": "assigned_membership_id",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "agenda_events",
+          "columna": "creado_por",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "agenda_events",
+          "columna": "created_at",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "agenda_events",
+          "columna": "updated_at",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "cases",
+          "columna": "id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "cases",
+          "columna": "firm_id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "cases",
+          "columna": "client_id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "numero_caso",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "titulo",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "descripcion",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "case_status",
+          "tabla": "cases",
+          "columna": "estado",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "materia",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "juzgado",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "parte_contraria",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "informe_despacho",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "informe_cliente",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "rol_cliente",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "tipo_proceso",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "nurej",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "numero_fiscalia",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "numero_felcc",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "juez_actual",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "secretario_actuario",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "fiscal_actual",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "investigador_asignado",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "cases",
+          "columna": "etapa_procesal",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "numeric",
+          "tabla": "cases",
+          "columna": "cuantia",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "bool",
+          "tabla": "cases",
+          "columna": "archivado",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "cases",
+          "columna": "archivado_at",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "cases",
+          "columna": "archivado_por",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "cases",
+          "columna": "creado_por",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "cases",
+          "columna": "created_at",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "cases",
+          "columna": "updated_at",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "clients",
+          "columna": "id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "clients",
+          "columna": "firm_id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "client_type",
+          "tabla": "clients",
+          "columna": "tipo",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "nombres",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "apellido_paterno",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "apellido_materno",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "ci",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "expedido",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "date",
+          "tabla": "clients",
+          "columna": "fecha_nacimiento",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "nacionalidad",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "estado_civil",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "profesion",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "nombre_empresa",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "representante_legal",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "email",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "telefono",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "telefono_laboral",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "direccion",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "direccion_oficina",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "referido_por",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "contacto_referidor",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "clients",
+          "columna": "etapa_comercial",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "clients",
+          "columna": "portal_user_id",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "clients",
+          "columna": "creado_por",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "clients",
+          "columna": "created_at",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "clients",
+          "columna": "updated_at",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "fee_installments",
+          "columna": "id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "fee_installments",
+          "columna": "firm_id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "fee_installments",
+          "columna": "agreement_id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "int4",
+          "tabla": "fee_installments",
+          "columna": "numero",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "text",
+          "tabla": "fee_installments",
+          "columna": "descripcion",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "numeric",
+          "tabla": "fee_installments",
+          "columna": "monto",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "installment_due_type",
+          "tabla": "fee_installments",
+          "columna": "tipo_vencimiento",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "date",
+          "tabla": "fee_installments",
+          "columna": "fecha_vencimiento",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "fee_installments",
+          "columna": "hito_vencimiento",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "installment_status",
+          "tabla": "fee_installments",
+          "columna": "estado",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "fee_installments",
+          "columna": "pagado_at",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "fee_installments",
+          "columna": "created_at",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "fee_installments",
+          "columna": "updated_at",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "payment_allocations",
+          "columna": "id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "payment_allocations",
+          "columna": "firm_id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "payment_allocations",
+          "columna": "payment_id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "payment_allocations",
+          "columna": "installment_id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "numeric",
+          "tabla": "payment_allocations",
+          "columna": "monto",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "payment_allocations",
+          "columna": "created_at",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "payments",
+          "columna": "id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "payments",
+          "columna": "firm_id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "payments",
+          "columna": "case_id",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "numeric",
+          "tabla": "payments",
+          "columna": "monto",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "varchar",
+          "tabla": "payments",
+          "columna": "moneda",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "payment_method",
+          "tabla": "payments",
+          "columna": "metodo",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "payment_status",
+          "tabla": "payments",
+          "columna": "estado",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "payments",
+          "columna": "fecha_pago",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "text",
+          "tabla": "payments",
+          "columna": "referencia",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "text",
+          "tabla": "payments",
+          "columna": "observaciones",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "payments",
+          "columna": "registrado_por",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "uuid",
+          "tabla": "payments",
+          "columna": "anulado_por",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "payments",
+          "columna": "anulado_at",
+          "nullable": "YES"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "payments",
+          "columna": "created_at",
+          "nullable": "NO"
+        },
+        {
+          "tipo": "timestamptz",
+          "tabla": "payments",
+          "columna": "updated_at",
+          "nullable": "NO"
+        }
+      ],
+      "triggers": [
+        {
+          "tabla": "clients",
+          "nombre": "audit_clients",
+          "definicion": "CREATE TRIGGER audit_clients AFTER INSERT OR DELETE OR UPDATE ON public.clients FOR EACH ROW EXECUTE FUNCTION private.audit_row_change()",
+          "habilitado": "O"
+        },
+        {
+          "tabla": "clients",
+          "nombre": "trg_protect_client_firm",
+          "definicion": "CREATE TRIGGER trg_protect_client_firm BEFORE UPDATE ON public.clients FOR EACH ROW EXECUTE FUNCTION private.protect_client_firm()",
+          "habilitado": "O"
+        },
+        {
+          "tabla": "firm_memberships",
+          "nombre": "audit_firm_memberships",
+          "definicion": "CREATE TRIGGER audit_firm_memberships AFTER INSERT OR DELETE OR UPDATE ON public.firm_memberships FOR EACH ROW EXECUTE FUNCTION private.audit_row_change()",
+          "habilitado": "O"
+        },
+        {
+          "tabla": "firm_memberships",
+          "nombre": "trg_protect_last_firm_admin",
+          "definicion": "CREATE TRIGGER trg_protect_last_firm_admin BEFORE DELETE OR UPDATE ON public.firm_memberships FOR EACH ROW EXECUTE FUNCTION private.protect_last_firm_admin()",
+          "habilitado": "O"
+        },
+        {
+          "tabla": "payment_allocations",
+          "nombre": "audit_payment_allocations",
+          "definicion": "CREATE TRIGGER audit_payment_allocations AFTER INSERT OR DELETE OR UPDATE ON public.payment_allocations FOR EACH ROW EXECUTE FUNCTION private.audit_row_change()",
+          "habilitado": "O"
+        },
+        {
+          "tabla": "payment_allocations",
+          "nombre": "trg_protect_payment_allocation_identity",
+          "definicion": "CREATE TRIGGER trg_protect_payment_allocation_identity BEFORE UPDATE ON public.payment_allocations FOR EACH ROW EXECUTE FUNCTION private.protect_payment_allocation_identity()",
+          "habilitado": "O"
+        },
+        {
+          "tabla": "payment_allocations",
+          "nombre": "trg_protect_payment_allocations",
+          "definicion": "CREATE TRIGGER trg_protect_payment_allocations BEFORE INSERT OR DELETE OR UPDATE ON public.payment_allocations FOR EACH ROW EXECUTE FUNCTION private.protect_payment_allocations()",
+          "habilitado": "O"
+        },
+        {
+          "tabla": "payment_allocations",
+          "nombre": "trg_validate_payment_allocation",
+          "definicion": "CREATE TRIGGER trg_validate_payment_allocation BEFORE INSERT OR UPDATE ON public.payment_allocations FOR EACH ROW EXECUTE FUNCTION private.validate_payment_allocation()",
+          "habilitado": "O"
+        },
+        {
+          "tabla": "payments",
+          "nombre": "audit_payments",
+          "definicion": "CREATE TRIGGER audit_payments AFTER INSERT OR DELETE OR UPDATE ON public.payments FOR EACH ROW EXECUTE FUNCTION private.audit_row_change()",
+          "habilitado": "O"
+        },
+        {
+          "tabla": "payments",
+          "nombre": "trg_protect_payment_integrity",
+          "definicion": "CREATE TRIGGER trg_protect_payment_integrity BEFORE UPDATE ON public.payments FOR EACH ROW EXECUTE FUNCTION private.protect_payment_integrity()",
+          "habilitado": "O"
+        },
+        {
+          "tabla": "payments",
+          "nombre": "trg_protect_voided_payment",
+          "definicion": "CREATE TRIGGER trg_protect_voided_payment BEFORE UPDATE ON public.payments FOR EACH ROW EXECUTE FUNCTION private.protect_voided_payment()",
+          "habilitado": "O"
+        }
+      ],
+      "funciones": [
+        {
+          "nombre": "accept_firm_invitation",
+          "esquema": "public",
+          "retorno": "uuid",
+          "permisos": [
+            "postgres=X/postgres",
+            "anon=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "argumentos": "p_invitation_id uuid",
+          "definicion": "CREATE OR REPLACE FUNCTION public.accept_firm_invitation(p_invitation_id uuid)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\ndeclare\r\n  v_invitation public.firm_invitations%rowtype;\r\n\r\n  v_user_id uuid;\r\n  v_user_email text;\r\n\r\n  v_membership_id uuid;\r\n  v_existing_role public.firm_role;\r\n  v_existing_client_user uuid;\r\nbegin\r\n\r\n  v_user_id := auth.uid();\r\n\r\n\r\n  if v_user_id is null then\r\n    raise exception\r\n      'Debes estar autenticado para aceptar la invitación';\r\n  end if;\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Email confiable desde Supabase Auth\r\n  -- ----------------------------------------------------------\r\n\r\n  select lower(trim(u.email))\r\n  into v_user_email\r\n  from auth.users u\r\n  where u.id = v_user_id;\r\n\r\n\r\n  if v_user_email is null then\r\n    raise exception\r\n      'Tu cuenta no posee un email válido';\r\n  end if;\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Lock de invitación para evitar doble aceptación simultánea\r\n  -- ----------------------------------------------------------\r\n\r\n  select *\r\n  into v_invitation\r\n  from public.firm_invitations\r\n  where id = p_invitation_id\r\n  for update;\r\n\r\n\r\n  if not found then\r\n    raise exception\r\n      'Invitación no encontrada';\r\n  end if;\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Idempotencia\r\n  -- ----------------------------------------------------------\r\n\r\n  if v_invitation.status = 'aceptada'\r\n     and v_invitation.accepted_by = v_user_id then\r\n\r\n    select fm.id\r\n    into v_membership_id\r\n    from public.firm_memberships fm\r\n    where fm.firm_id = v_invitation.firm_id\r\n      and fm.user_id = v_user_id;\r\n\r\n    return v_membership_id;\r\n\r\n  end if;\r\n\r\n\r\n  if v_invitation.status <> 'pendiente' then\r\n    raise exception\r\n      'Esta invitación ya no está disponible';\r\n  end if;\r\n\r\n\r\n  if v_invitation.expires_at <= now() then\r\n    raise exception\r\n      'La invitación ha expirado';\r\n  end if;\r\n\r\n\r\n  if v_invitation.email <> v_user_email then\r\n    raise exception\r\n      'Esta invitación pertenece a otra dirección de correo';\r\n  end if;\r\n\r\n\r\n  if not private.firm_is_operational(\r\n    v_invitation.firm_id\r\n  ) then\r\n    raise exception\r\n      'La firma no tiene una suscripción operativa';\r\n  end if;\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Crear profile mínimo si no existe\r\n  -- ----------------------------------------------------------\r\n\r\n  insert into public.profiles (\r\n    id\r\n  )\r\n  values (\r\n    v_user_id\r\n  )\r\n  on conflict (id)\r\n  do nothing;\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- ¿Ya pertenece a esta firma?\r\n  -- ----------------------------------------------------------\r\n\r\n  select\r\n    fm.id,\r\n    fm.role\r\n  into\r\n    v_membership_id,\r\n    v_existing_role\r\n  from public.firm_memberships fm\r\n  where fm.firm_id = v_invitation.firm_id\r\n    and fm.user_id = v_user_id;\r\n\r\n\r\n  if v_membership_id is not null then\r\n\r\n    if v_existing_role <> v_invitation.role then\r\n      raise exception\r\n        'Tu cuenta ya pertenece a esta firma con otro rol';\r\n    end if;\r\n\r\n\r\n    update public.firm_memberships\r\n    set\r\n      status = 'activo',\r\n      joined_at = coalesce(joined_at, now()),\r\n      updated_at = now()\r\n    where id = v_membership_id;\r\n\r\n  else\r\n\r\n    insert into public.firm_memberships (\r\n      firm_id,\r\n      user_id,\r\n      role,\r\n      status,\r\n      invitado_por,\r\n      joined_at\r\n    )\r\n    values (\r\n      v_invitation.firm_id,\r\n      v_user_id,\r\n      v_invitation.role,\r\n      'activo'::public.membership_status,\r\n      v_invitation.invited_by,\r\n      now()\r\n    )\r\n    returning id into v_membership_id;\r\n\r\n  end if;\r\n\r\n\r\n  -- ==========================================================\r\n  -- PORTAL CLIENTE\r\n  -- ==========================================================\r\n\r\n  if v_invitation.kind = 'client_portal' then\r\n\r\n    select c.portal_user_id\r\n    into v_existing_client_user\r\n    from public.clients c\r\n    where c.id = v_invitation.client_id\r\n      and c.firm_id = v_invitation.firm_id\r\n    for update;\r\n\r\n\r\n    if not found then\r\n      raise exception\r\n        'El cliente asociado ya no existe';\r\n    end if;\r\n\r\n\r\n    if v_existing_client_user is not null\r\n       and v_existing_client_user <> v_user_id then\r\n\r\n      raise exception\r\n        'El cliente ya está vinculado a otra cuenta';\r\n\r\n    end if;\r\n\r\n\r\n    update public.clients\r\n    set\r\n      portal_user_id = v_user_id,\r\n      updated_at = now()\r\n    where id = v_invitation.client_id\r\n      and firm_id = v_invitation.firm_id;\r\n\r\n  end if;\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Finalizar invitación\r\n  -- ----------------------------------------------------------\r\n\r\n  update public.firm_invitations\r\n  set\r\n    status = 'aceptada',\r\n    accepted_by = v_user_id,\r\n    accepted_at = now(),\r\n    updated_at = now()\r\n  where id = p_invitation_id;\r\n\r\n\r\n  return v_membership_id;\r\n\r\nend;\r\n$function$\n"
+        },
+        {
+          "nombre": "app_create_agreement",
+          "esquema": "public",
+          "retorno": "jsonb",
+          "permisos": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "argumentos": "p_firm_id uuid, p_data jsonb, p_installments jsonb",
+          "definicion": "CREATE OR REPLACE FUNCTION public.app_create_agreement(p_firm_id uuid, p_data jsonb, p_installments jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\nDECLARE a public.fee_agreements; i public.fee_installments; q jsonb; total numeric; n integer:=0;\r\n  scheme uuid; member uuid; entry record; payment_id uuid; paid jsonb:='{}'; fund numeric; sum_rules numeric; currency text; net_pct numeric; principal uuid; gross numeric;\r\nBEGIN\r\n  IF auth.uid() IS NULL OR NOT private.can_manage_finance(p_firm_id) THEN RAISE EXCEPTION 'Acceso financiero denegado'; END IF;\r\n  PERFORM 1 FROM public.cases WHERE id=(p_data->>'expedienteId')::uuid AND firm_id=p_firm_id FOR UPDATE;\r\n  IF NOT FOUND THEN RAISE EXCEPTION 'Expediente ajeno a la firma'; END IF;\r\n  IF EXISTS(SELECT 1 FROM public.fee_agreements WHERE firm_id=p_firm_id AND case_id=(p_data->>'expedienteId')::uuid AND estado<>'cancelado') THEN RAISE EXCEPTION 'Este expediente ya tiene contrato'; END IF;\r\n  total := (p_data->>'montoTotal')::numeric;\r\n  IF total IS NULL OR total<=0 OR total<>round(total,2) OR jsonb_typeof(p_installments)<>'array' OR jsonb_array_length(p_installments)=0 THEN RAISE EXCEPTION 'Contrato o cuotas inválidos'; END IF;\r\n  IF (SELECT sum((value->>'monto')::numeric) FROM jsonb_array_elements(p_installments)) IS DISTINCT FROM total THEN RAISE EXCEPTION 'Las cuotas deben sumar exactamente el contrato'; END IF;\r\n  currency := CASE p_data->>'moneda' WHEN 'BS' THEN 'BOB' WHEN 'USD' THEN 'USD' ELSE NULL END;\r\n  IF currency IS NULL THEN RAISE EXCEPTION 'Moneda no admitida'; END IF;\r\n  -- Preservar la calculadora existente: 28.5% de deducciones + fondo, reparto sobre el neto.\r\n  -- Estos porcentajes proceden del frontend; no constituyen una validación tributaria.\r\n  fund := coalesce((p_data->>'porcentajeFondo')::numeric,0);\r\n  IF fund<0 OR fund>71.5 THEN RAISE EXCEPTION 'El fondo deja una base de reparto negativa'; END IF;\r\n  net_pct := 71.5-fund;\r\n  IF jsonb_typeof(coalesce(p_data->'distribucionAbogados','[]'))<>'array' THEN RAISE EXCEPTION 'Distribución inválida'; END IF;\r\n  sum_rules := 0;\r\n  INSERT INTO public.compensation_schemes(firm_id,nombre,descripcion,creado_por)\r\n  VALUES(p_firm_id,'Distribución del contrato','Calculadora heredada: deducciones 28.5%; reparto del neto',auth.uid()) RETURNING id INTO scheme;\r\n  INSERT INTO public.compensation_rules(firm_id,scheme_id,nombre,recipient_type,recipient_label,calculation_type,valor)\r\n  VALUES(p_firm_id,scheme,'Deducciones calculadora','personalizado','Deducciones calculadora heredada','porcentaje',28.5);\r\n  IF fund>0 THEN INSERT INTO public.compensation_rules(firm_id,scheme_id,nombre,recipient_type,calculation_type,valor) VALUES(p_firm_id,scheme,'Firma','firma','porcentaje',fund); END IF;\r\n  FOR entry IN SELECT value->>'abogadoId' AS key, value->>'porcentaje' AS value FROM jsonb_array_elements(coalesce(p_data->'distribucionAbogados','[]')) LOOP\r\n    IF entry.value IS NULL OR entry.value::numeric<0 THEN RAISE EXCEPTION 'Porcentaje inválido'; END IF;\r\n    sum_rules:=sum_rules+entry.value::numeric;\r\n    IF sum_rules>100 THEN RAISE EXCEPTION 'La distribución supera 100 por ciento'; END IF;\r\n    gross:=net_pct*entry.value::numeric/100;\r\n    IF gross=0 THEN CONTINUE; END IF;\r\n    SELECT id INTO member FROM public.firm_memberships WHERE firm_id=p_firm_id AND user_id=entry.key::uuid AND status='activo' AND role<>'cliente';\r\n    IF member IS NULL THEN RAISE EXCEPTION 'Beneficiario ajeno al equipo'; END IF;\r\n    INSERT INTO public.compensation_rules(firm_id,scheme_id,nombre,recipient_type,membership_id,calculation_type,valor)\r\n    VALUES(p_firm_id,scheme,'Miembro','miembro',member,'porcentaje',gross);\r\n  END LOOP;\r\n  IF sum_rules<100 AND net_pct>0 THEN\r\n    SELECT cm.membership_id INTO principal FROM public.case_members cm JOIN public.firm_memberships fm ON fm.id=cm.membership_id AND fm.firm_id=cm.firm_id\r\n    WHERE cm.firm_id=p_firm_id AND cm.case_id=(p_data->>'expedienteId')::uuid AND cm.activo AND cm.role='responsable' AND fm.status='activo' AND fm.role<>'cliente' LIMIT 1;\r\n    IF principal IS NULL THEN RAISE EXCEPTION 'Asigna un responsable al expediente para recibir el remanente'; END IF;\r\n    INSERT INTO public.compensation_rules(firm_id,scheme_id,nombre,recipient_type,membership_id,calculation_type,valor)\r\n    VALUES(p_firm_id,scheme,'Remanente responsable','miembro',principal,'porcentaje',net_pct*(100-sum_rules)/100);\r\n  END IF;\r\n  INSERT INTO public.fee_agreements(firm_id,case_id,compensation_scheme_id,monto_total,moneda,estado,creado_por,autorizado_por,autorizado_at)\r\n  VALUES(p_firm_id,(p_data->>'expedienteId')::uuid,scheme,total,currency,coalesce((p_data->>'estadoContrato')::public.fee_agreement_status,'vigente'),auth.uid(),CASE WHEN (p_data->>'autorizadoAdministracion')::boolean THEN auth.uid() END,CASE WHEN (p_data->>'autorizadoAdministracion')::boolean THEN now() END) RETURNING * INTO a;\r\n  FOR q IN SELECT value FROM jsonb_array_elements(p_installments) LOOP\r\n    n:=n+1;\r\n    IF (q->>'monto')::numeric<=0 OR (q->>'monto')::numeric<>round((q->>'monto')::numeric,2) THEN RAISE EXCEPTION 'Cuota inválida'; END IF;\r\n    INSERT INTO public.fee_installments(firm_id,agreement_id,numero,descripcion,monto,tipo_vencimiento,fecha_vencimiento,hito_vencimiento,estado)\r\n    VALUES(p_firm_id,a.id,n,q->>'descripcion',(q->>'monto')::numeric,coalesce((q->>'tipoVencimiento')::public.installment_due_type,'fecha'),nullif(q->>'fechaVencimiento','')::date,nullif(q->>'hitoVencimiento',''),CASE WHEN q->>'estado'='pagado' THEN 'pendiente'::public.installment_status ELSE coalesce((q->>'estado')::public.installment_status,'pendiente') END) RETURNING * INTO i;\r\n    IF q->>'estado'='pagado' THEN\r\n      INSERT INTO public.payments(firm_id,case_id,monto,moneda,metodo,fecha_pago,registrado_por,observaciones)\r\n      VALUES(p_firm_id,a.case_id,i.monto,currency,'otro',coalesce(nullif(q->>'fechaPago','')::timestamptz,now()),auth.uid(),'Pago inicial declarado al crear el contrato') RETURNING id INTO payment_id;\r\n      INSERT INTO public.payment_allocations(firm_id,payment_id,installment_id,monto) VALUES(p_firm_id,payment_id,i.id,i.monto);\r\n      UPDATE public.fee_installments SET estado='pagado',pagado_at=coalesce(nullif(q->>'fechaPago','')::timestamptz,now()) WHERE id=i.id;\r\n      paid:=paid || jsonb_build_object(i.id::text,i.monto);\r\n      IF scheme IS NOT NULL THEN PERFORM public.generate_payment_distributions(payment_id,a.id); END IF;\r\n    END IF;\r\n  END LOOP;\r\n  RETURN jsonb_build_object('agreement',to_jsonb(a),'installments',(SELECT jsonb_agg(to_jsonb(fi) ORDER BY numero) FROM public.fee_installments fi WHERE fi.agreement_id=a.id AND fi.firm_id=p_firm_id),'paid',paid);\r\nEND $function$\n"
+        },
+        {
+          "nombre": "app_save_case",
+          "esquema": "public",
+          "retorno": "jsonb",
+          "permisos": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "argumentos": "p_firm_id uuid, p_id uuid, p_fields jsonb, p_assignee uuid, p_set_assignee boolean",
+          "definicion": "CREATE OR REPLACE FUNCTION public.app_save_case(p_firm_id uuid, p_id uuid, p_fields jsonb, p_assignee uuid, p_set_assignee boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\nDECLARE v public.cases; incoming public.cases; member_id uuid; privileged boolean;\r\nBEGIN\r\n  IF auth.uid() IS NULL OR NOT private.has_firm_role(p_firm_id, ARRAY['admin','asociado_senior','abogado']::public.firm_role[]) THEN RAISE EXCEPTION 'Acceso denegado'; END IF;\r\n  privileged := private.has_firm_role(p_firm_id, ARRAY['admin','asociado_senior']::public.firm_role[]);\r\n  incoming := jsonb_populate_record(NULL::public.cases, p_fields);\r\n  IF p_set_assignee AND p_assignee IS NOT NULL THEN\r\n    SELECT id INTO member_id FROM public.firm_memberships WHERE firm_id=p_firm_id AND user_id=p_assignee AND status='activo' AND role <> 'cliente';\r\n    IF member_id IS NULL THEN RAISE EXCEPTION 'Responsable ajeno al equipo activo'; END IF;\r\n  END IF;\r\n  IF p_id IS NULL THEN\r\n    IF NOT privileged AND (p_assignee IS DISTINCT FROM auth.uid()) THEN RAISE EXCEPTION 'Un abogado debe asignarse a sí mismo al crear un expediente'; END IF;\r\n    IF NOT EXISTS(SELECT 1 FROM public.clients WHERE firm_id=p_firm_id AND id=incoming.client_id) THEN RAISE EXCEPTION 'Cliente ajeno a la firma'; END IF;\r\n    INSERT INTO public.cases (firm_id,client_id,creado_por,numero_caso,titulo,materia,juzgado,parte_contraria,informe_despacho,informe_cliente,rol_cliente,tipo_proceso,nurej,numero_fiscalia,numero_felcc,juez_actual,secretario_actuario,fiscal_actual,investigador_asignado,etapa_procesal,cuantia,estado)\r\n    VALUES (p_firm_id,incoming.client_id,auth.uid(),incoming.numero_caso,incoming.titulo,incoming.materia,incoming.juzgado,incoming.parte_contraria,incoming.informe_despacho,incoming.informe_cliente,incoming.rol_cliente,incoming.tipo_proceso,incoming.nurej,incoming.numero_fiscalia,incoming.numero_felcc,incoming.juez_actual,incoming.secretario_actuario,incoming.fiscal_actual,incoming.investigador_asignado,incoming.etapa_procesal,incoming.cuantia,coalesce(incoming.estado,'en_espera'::public.case_status)) RETURNING * INTO v;\r\n  ELSE\r\n    SELECT * INTO v FROM public.cases WHERE id=p_id AND firm_id=p_firm_id FOR UPDATE;\r\n    IF NOT FOUND OR NOT private.can_access_case(p_firm_id,p_id) THEN RAISE EXCEPTION 'Expediente no accesible'; END IF;\r\n    IF p_fields ? 'client_id' AND incoming.client_id IS DISTINCT FROM v.client_id THEN RAISE EXCEPTION 'No se puede cambiar el cliente del expediente'; END IF;\r\n    IF p_set_assignee AND NOT privileged THEN\r\n      IF NOT EXISTS(SELECT 1 FROM public.case_members WHERE firm_id=p_firm_id AND case_id=p_id AND membership_id=member_id AND role='responsable' AND activo) THEN\r\n        RAISE EXCEPTION 'Solo administración o un asociado senior puede reasignar';\r\n      END IF;\r\n      p_set_assignee := false;\r\n    END IF;\r\n    UPDATE public.cases SET numero_caso=CASE WHEN p_fields ? 'numero_caso' THEN incoming.numero_caso ELSE v.numero_caso END,titulo=CASE WHEN p_fields ? 'titulo' THEN incoming.titulo ELSE v.titulo END,materia=CASE WHEN p_fields ? 'materia' THEN incoming.materia ELSE v.materia END,juzgado=CASE WHEN p_fields ? 'juzgado' THEN incoming.juzgado ELSE v.juzgado END,parte_contraria=CASE WHEN p_fields ? 'parte_contraria' THEN incoming.parte_contraria ELSE v.parte_contraria END,informe_despacho=CASE WHEN p_fields ? 'informe_despacho' THEN incoming.informe_despacho ELSE v.informe_despacho END,informe_cliente=CASE WHEN p_fields ? 'informe_cliente' THEN incoming.informe_cliente ELSE v.informe_cliente END,rol_cliente=CASE WHEN p_fields ? 'rol_cliente' THEN incoming.rol_cliente ELSE v.rol_cliente END,tipo_proceso=CASE WHEN p_fields ? 'tipo_proceso' THEN incoming.tipo_proceso ELSE v.tipo_proceso END,nurej=CASE WHEN p_fields ? 'nurej' THEN incoming.nurej ELSE v.nurej END,numero_fiscalia=CASE WHEN p_fields ? 'numero_fiscalia' THEN incoming.numero_fiscalia ELSE v.numero_fiscalia END,numero_felcc=CASE WHEN p_fields ? 'numero_felcc' THEN incoming.numero_felcc ELSE v.numero_felcc END,juez_actual=CASE WHEN p_fields ? 'juez_actual' THEN incoming.juez_actual ELSE v.juez_actual END,secretario_actuario=CASE WHEN p_fields ? 'secretario_actuario' THEN incoming.secretario_actuario ELSE v.secretario_actuario END,fiscal_actual=CASE WHEN p_fields ? 'fiscal_actual' THEN incoming.fiscal_actual ELSE v.fiscal_actual END,investigador_asignado=CASE WHEN p_fields ? 'investigador_asignado' THEN incoming.investigador_asignado ELSE v.investigador_asignado END,etapa_procesal=CASE WHEN p_fields ? 'etapa_procesal' THEN incoming.etapa_procesal ELSE v.etapa_procesal END,cuantia=CASE WHEN p_fields ? 'cuantia' THEN incoming.cuantia ELSE v.cuantia END,estado=CASE WHEN p_fields ? 'estado' THEN incoming.estado ELSE v.estado END, updated_at=now() WHERE id=p_id AND firm_id=p_firm_id RETURNING * INTO v;\r\n  END IF;\r\n  IF p_set_assignee THEN\r\n    UPDATE public.case_members SET role='colaborador' WHERE firm_id=p_firm_id AND case_id=v.id AND role='responsable' AND activo=true;\r\n    IF member_id IS NOT NULL THEN\r\n      INSERT INTO public.case_members(firm_id,case_id,membership_id,role,asignado_por,activo)\r\n      VALUES(p_firm_id,v.id,member_id,'responsable',auth.uid(),true)\r\n      ON CONFLICT(case_id,membership_id) DO UPDATE SET role='responsable',activo=true,asignado_por=auth.uid();\r\n    END IF;\r\n  END IF;\r\n  RETURN to_jsonb(v);\r\nEND $function$\n"
+        },
+        {
+          "nombre": "can_access_agenda_event",
+          "esquema": "private",
+          "retorno": "boolean",
+          "permisos": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "argumentos": "target_firm_id uuid, target_case_id uuid, target_membership_id uuid, target_created_by uuid",
+          "definicion": "CREATE OR REPLACE FUNCTION private.can_access_agenda_event(target_firm_id uuid, target_case_id uuid, target_membership_id uuid, target_created_by uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select\r\n\r\n    private.firm_is_operational(\r\n      target_firm_id\r\n    )\r\n\r\n    and\r\n\r\n    (\r\n\r\n      private.has_firm_role_raw(\r\n        target_firm_id,\r\n        array[\r\n          'admin',\r\n          'asociado_senior'\r\n        ]::public.firm_role[]\r\n      )\r\n\r\n      or\r\n\r\n      target_created_by = auth.uid()\r\n\r\n      or\r\n\r\n      exists (\r\n\r\n        select 1\r\n\r\n        from public.firm_memberships fm\r\n\r\n        where fm.id = target_membership_id\r\n\r\n          and fm.firm_id = target_firm_id\r\n\r\n          and fm.user_id = auth.uid()\r\n\r\n          and fm.status =\r\n            'activo'::public.membership_status\r\n      )\r\n\r\n      or\r\n\r\n      (\r\n        target_case_id is not null\r\n\r\n        and\r\n\r\n        private.can_access_case(\r\n          target_firm_id,\r\n          target_case_id\r\n        )\r\n      )\r\n\r\n    );\r\n$function$\n"
+        },
+        {
+          "nombre": "create_client_portal_invitation",
+          "esquema": "public",
+          "retorno": "uuid",
+          "permisos": [
+            "postgres=X/postgres",
+            "anon=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "argumentos": "p_firm_id uuid, p_client_id uuid, p_email text, p_expires_in_days integer",
+          "definicion": "CREATE OR REPLACE FUNCTION public.create_client_portal_invitation(p_firm_id uuid, p_client_id uuid, p_email text, p_expires_in_days integer DEFAULT 7)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\ndeclare\r\n  v_invitation_id uuid;\r\n  v_email text;\r\n  v_existing_portal_user uuid;\r\nbegin\r\n\r\n  if auth.uid() is null then\r\n    raise exception\r\n      'Debes estar autenticado';\r\n  end if;\r\n\r\n\r\n  if not private.has_firm_role(\r\n    p_firm_id,\r\n    array[\r\n      'admin'\r\n    ]::public.firm_role[]\r\n  ) then\r\n    raise exception\r\n      'Solo un administrador puede habilitar el Portal Cliente';\r\n  end if;\r\n\r\n\r\n  if p_expires_in_days < 1\r\n     or p_expires_in_days > 30 then\r\n    raise exception\r\n      'La invitación debe durar entre 1 y 30 días';\r\n  end if;\r\n\r\n\r\n  v_email := lower(trim(p_email));\r\n\r\n\r\n  if v_email = '' then\r\n    raise exception\r\n      'El email es obligatorio';\r\n  end if;\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Verificar cliente y portal actual\r\n  -- ----------------------------------------------------------\r\n\r\n  select c.portal_user_id\r\n  into v_existing_portal_user\r\n  from public.clients c\r\n  where c.id = p_client_id\r\n    and c.firm_id = p_firm_id;\r\n\r\n\r\n  if not found then\r\n    raise exception\r\n      'Cliente no encontrado en esta firma';\r\n  end if;\r\n\r\n\r\n  if v_existing_portal_user is not null then\r\n    raise exception\r\n      'Este cliente ya tiene acceso al Portal Cliente';\r\n  end if;\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Limpiar invitaciones vencidas\r\n  -- ----------------------------------------------------------\r\n\r\n  update public.firm_invitations\r\n  set\r\n    status = 'expirada',\r\n    updated_at = now()\r\n  where firm_id = p_firm_id\r\n    and status = 'pendiente'\r\n    and expires_at <= now()\r\n    and (\r\n      email = v_email\r\n      or client_id = p_client_id\r\n    );\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Invitación vigente existente\r\n  -- ----------------------------------------------------------\r\n\r\n  select fi.id\r\n  into v_invitation_id\r\n  from public.firm_invitations fi\r\n  where fi.firm_id = p_firm_id\r\n    and fi.client_id = p_client_id\r\n    and fi.status = 'pendiente'\r\n    and fi.expires_at > now()\r\n  limit 1;\r\n\r\n\r\n  if v_invitation_id is not null then\r\n    return v_invitation_id;\r\n  end if;\r\n\r\n\r\n  insert into public.firm_invitations (\r\n    firm_id,\r\n    kind,\r\n    email,\r\n    role,\r\n    client_id,\r\n    invited_by,\r\n    expires_at\r\n  )\r\n  values (\r\n    p_firm_id,\r\n    'client_portal',\r\n    v_email,\r\n    'cliente'::public.firm_role,\r\n    p_client_id,\r\n    auth.uid(),\r\n    now() + make_interval(days => p_expires_in_days)\r\n  )\r\n  returning id into v_invitation_id;\r\n\r\n\r\n  return v_invitation_id;\r\n\r\nend;\r\n$function$\n"
+        },
+        {
+          "nombre": "create_staff_invitation",
+          "esquema": "public",
+          "retorno": "uuid",
+          "permisos": [
+            "postgres=X/postgres",
+            "anon=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "argumentos": "p_firm_id uuid, p_email text, p_role firm_role, p_expires_in_days integer",
+          "definicion": "CREATE OR REPLACE FUNCTION public.create_staff_invitation(p_firm_id uuid, p_email text, p_role firm_role, p_expires_in_days integer DEFAULT 7)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\ndeclare\r\n  v_invitation_id uuid;\r\n  v_email text;\r\nbegin\r\n\r\n  if auth.uid() is null then\r\n    raise exception\r\n      'Debes estar autenticado';\r\n  end if;\r\n\r\n\r\n  if not private.has_firm_role(\r\n    p_firm_id,\r\n    array[\r\n      'admin'\r\n    ]::public.firm_role[]\r\n  ) then\r\n    raise exception\r\n      'Solo un administrador puede invitar miembros';\r\n  end if;\r\n\r\n\r\n  if p_role = 'cliente'::public.firm_role then\r\n    raise exception\r\n      'Utiliza la invitación de Portal Cliente';\r\n  end if;\r\n\r\n\r\n  if p_expires_in_days < 1\r\n     or p_expires_in_days > 30 then\r\n    raise exception\r\n      'La invitación debe durar entre 1 y 30 días';\r\n  end if;\r\n\r\n\r\n  v_email := lower(trim(p_email));\r\n\r\n\r\n  if v_email = '' then\r\n    raise exception\r\n      'El email es obligatorio';\r\n  end if;\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Marcar pendientes vencidas\r\n  -- ----------------------------------------------------------\r\n\r\n  update public.firm_invitations\r\n  set\r\n    status = 'expirada',\r\n    updated_at = now()\r\n  where firm_id = p_firm_id\r\n    and email = v_email\r\n    and status = 'pendiente'\r\n    and expires_at <= now();\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Si ya existe una invitación pendiente vigente,\r\n  -- devolvemos esa misma.\r\n  -- ----------------------------------------------------------\r\n\r\n  select fi.id\r\n  into v_invitation_id\r\n  from public.firm_invitations fi\r\n  where fi.firm_id = p_firm_id\r\n    and fi.email = v_email\r\n    and fi.status = 'pendiente'\r\n    and fi.expires_at > now()\r\n  limit 1;\r\n\r\n\r\n  if v_invitation_id is not null then\r\n    return v_invitation_id;\r\n  end if;\r\n\r\n\r\n  insert into public.firm_invitations (\r\n    firm_id,\r\n    kind,\r\n    email,\r\n    role,\r\n    invited_by,\r\n    expires_at\r\n  )\r\n  values (\r\n    p_firm_id,\r\n    'staff',\r\n    v_email,\r\n    p_role,\r\n    auth.uid(),\r\n    now() + make_interval(days => p_expires_in_days)\r\n  )\r\n  returning id into v_invitation_id;\r\n\r\n\r\n  return v_invitation_id;\r\n\r\nend;\r\n$function$\n"
+        },
+        {
+          "nombre": "generate_payment_distributions",
+          "esquema": "public",
+          "retorno": "void",
+          "permisos": [
+            "postgres=X/postgres",
+            "anon=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "argumentos": "p_payment_id uuid, p_agreement_id uuid",
+          "definicion": "CREATE OR REPLACE FUNCTION public.generate_payment_distributions(p_payment_id uuid, p_agreement_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\ndeclare\r\n  v_firm_id uuid;\r\n  v_payment_case uuid;\r\n  v_payment_currency varchar(3);\r\n\r\n  v_agreement_case uuid;\r\n  v_agreement_currency varchar(3);\r\n\r\n  v_scheme_id uuid;\r\n\r\n  v_base_amount numeric(18,2);\r\n  v_distribution_total numeric(18,2);\r\nbegin\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Lock del pago\r\n  -- ----------------------------------------------------------\r\n\r\n  select\r\n    p.firm_id,\r\n    p.case_id,\r\n    p.moneda\r\n  into\r\n    v_firm_id,\r\n    v_payment_case,\r\n    v_payment_currency\r\n  from public.payments p\r\n  where p.id = p_payment_id\r\n    and p.estado = 'registrado'::public.payment_status\r\n  for update;\r\n\r\n\r\n  if v_firm_id is null then\r\n    raise exception\r\n      'Pago no encontrado o anulado';\r\n  end if;\r\n\r\n\r\n  if not private.can_manage_finance(v_firm_id) then\r\n    raise exception\r\n      'No tienes permiso financiero';\r\n  end if;\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Lock del contrato\r\n  -- ----------------------------------------------------------\r\n\r\n  select\r\n    fa.case_id,\r\n    fa.moneda,\r\n    fa.compensation_scheme_id\r\n  into\r\n    v_agreement_case,\r\n    v_agreement_currency,\r\n    v_scheme_id\r\n  from public.fee_agreements fa\r\n  where fa.id = p_agreement_id\r\n    and fa.firm_id = v_firm_id\r\n    and fa.estado = 'vigente'::public.fee_agreement_status\r\n  for update;\r\n\r\n\r\n  if v_agreement_case is null then\r\n    raise exception\r\n      'Contrato vigente no encontrado';\r\n  end if;\r\n\r\n\r\n  if v_payment_case is distinct from v_agreement_case then\r\n    raise exception\r\n      'El pago y el contrato pertenecen a expedientes distintos';\r\n  end if;\r\n\r\n\r\n  if v_payment_currency is distinct from v_agreement_currency then\r\n    raise exception\r\n      'El pago y el contrato utilizan monedas distintas';\r\n  end if;\r\n\r\n\r\n  if v_scheme_id is null then\r\n    raise exception\r\n      'Este contrato no tiene un esquema de compensación configurado';\r\n  end if;\r\n\r\n\r\n  if not exists (\r\n    select 1\r\n    from public.compensation_schemes cs\r\n    where cs.id = v_scheme_id\r\n      and cs.firm_id = v_firm_id\r\n      and cs.activo = true\r\n  ) then\r\n\r\n    raise exception\r\n      'El esquema de compensación está inactivo o no existe';\r\n\r\n  end if;\r\n\r\n\r\n  if exists (\r\n    select 1\r\n    from public.payment_distributions pd\r\n    where pd.payment_id = p_payment_id\r\n      and pd.agreement_id = p_agreement_id\r\n      and pd.estado <> 'anulado'::public.distribution_status\r\n  ) then\r\n\r\n    raise exception\r\n      'Ya existen distribuciones para este pago y contrato';\r\n\r\n  end if;\r\n\r\n\r\n  select coalesce(sum(pa.monto), 0)\r\n  into v_base_amount\r\n  from public.payment_allocations pa\r\n\r\n  join public.fee_installments fi\r\n    on fi.id = pa.installment_id\r\n   and fi.firm_id = pa.firm_id\r\n\r\n  where pa.payment_id = p_payment_id\r\n    and pa.firm_id = v_firm_id\r\n    and fi.agreement_id = p_agreement_id;\r\n\r\n\r\n  if v_base_amount <= 0 then\r\n    raise exception\r\n      'El pago no tiene dinero aplicado a cuotas de este contrato';\r\n  end if;\r\n\r\n\r\n  select coalesce(\r\n    sum(\r\n      case\r\n\r\n        when r.calculation_type =\r\n          'porcentaje'::public.compensation_calculation_type\r\n\r\n        then round(\r\n          v_base_amount * r.valor / 100,\r\n          2\r\n        )\r\n\r\n\r\n        when r.calculation_type =\r\n          'monto_fijo'::public.compensation_calculation_type\r\n\r\n        then round(\r\n          r.valor,\r\n          2\r\n        )\r\n\r\n\r\n        else 0\r\n\r\n      end\r\n    ),\r\n    0\r\n  )\r\n  into v_distribution_total\r\n  from public.compensation_rules r\r\n  where r.firm_id = v_firm_id\r\n    and r.scheme_id = v_scheme_id\r\n    and r.activo = true;\r\n\r\n\r\n  if v_distribution_total > v_base_amount then\r\n    raise exception\r\n      'Las reglas generan una distribución (%) mayor que la base disponible (%)',\r\n      v_distribution_total,\r\n      v_base_amount;\r\n  end if;\r\n\r\n\r\n  insert into public.payment_distributions (\r\n    firm_id,\r\n    payment_id,\r\n    agreement_id,\r\n    scheme_id,\r\n    rule_id,\r\n\r\n    rule_name,\r\n\r\n    recipient_type,\r\n    membership_id,\r\n    recipient_label,\r\n\r\n    calculation_type,\r\n    rule_value,\r\n\r\n    base_calculo,\r\n    monto\r\n  )\r\n  select\r\n    v_firm_id,\r\n    p_payment_id,\r\n    p_agreement_id,\r\n    v_scheme_id,\r\n    r.id,\r\n\r\n    r.nombre,\r\n\r\n    r.recipient_type,\r\n    r.membership_id,\r\n    r.recipient_label,\r\n\r\n    r.calculation_type,\r\n    r.valor,\r\n\r\n    v_base_amount,\r\n\r\n    case\r\n\r\n      when r.calculation_type =\r\n        'porcentaje'::public.compensation_calculation_type\r\n\r\n      then round(\r\n        v_base_amount * r.valor / 100,\r\n        2\r\n      )\r\n\r\n\r\n      when r.calculation_type =\r\n        'monto_fijo'::public.compensation_calculation_type\r\n\r\n      then round(\r\n        r.valor,\r\n        2\r\n      )\r\n\r\n    end\r\n\r\n  from public.compensation_rules r\r\n\r\n  where r.firm_id = v_firm_id\r\n    and r.scheme_id = v_scheme_id\r\n    and r.activo = true;\r\n\r\nend;\r\n$function$\n"
+        },
+        {
+          "nombre": "has_firm_role_raw",
+          "esquema": "private",
+          "retorno": "boolean",
+          "permisos": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "argumentos": "target_firm_id uuid, allowed_roles firm_role[]",
+          "definicion": "CREATE OR REPLACE FUNCTION private.has_firm_role_raw(target_firm_id uuid, allowed_roles firm_role[])\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select exists (\r\n\r\n    select 1\r\n\r\n    from public.firm_memberships fm\r\n\r\n    where fm.firm_id = target_firm_id\r\n\r\n      and fm.user_id = auth.uid()\r\n\r\n      and fm.status =\r\n        'activo'::public.membership_status\r\n\r\n      and fm.role = any(allowed_roles)\r\n  );\r\n$function$\n"
+        },
+        {
+          "nombre": "is_case_client",
+          "esquema": "private",
+          "retorno": "boolean",
+          "permisos": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "argumentos": "target_firm_id uuid, target_case_id uuid",
+          "definicion": "CREATE OR REPLACE FUNCTION private.is_case_client(target_firm_id uuid, target_case_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select exists (\r\n    select 1\r\n    from public.cases c\r\n    join public.clients cl\r\n      on cl.id = c.client_id\r\n     and cl.firm_id = c.firm_id\r\n\r\n    where c.id = target_case_id\r\n      and c.firm_id = target_firm_id\r\n      and cl.portal_user_id = auth.uid()\r\n      and private.has_firm_role(\r\n        target_firm_id,\r\n        array[\r\n          'cliente'\r\n        ]::public.firm_role[]\r\n      )\r\n  );\r\n$function$\n"
+        },
+        {
+          "nombre": "is_firm_member",
+          "esquema": "private",
+          "retorno": "boolean",
+          "permisos": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "argumentos": "target_firm_id uuid",
+          "definicion": "CREATE OR REPLACE FUNCTION private.is_firm_member(target_firm_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select exists (\r\n    select 1\r\n    from public.firm_memberships fm\r\n    where fm.firm_id = target_firm_id\r\n      and fm.user_id = (select auth.uid())\r\n      and fm.status = 'activo'::public.membership_status\r\n  );\r\n$function$\n"
+        },
+        {
+          "nombre": "protect_payment_allocations",
+          "esquema": "private",
+          "retorno": "trigger",
+          "permisos": null,
+          "argumentos": "",
+          "definicion": "CREATE OR REPLACE FUNCTION private.protect_payment_allocations()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\ndeclare\r\n  v_payment_id uuid;\r\nbegin\r\n\r\n  if tg_op = 'DELETE' then\r\n    v_payment_id := old.payment_id;\r\n  else\r\n    v_payment_id := new.payment_id;\r\n  end if;\r\n\r\n\r\n  if exists (\r\n    select 1\r\n    from public.payment_distributions pd\r\n    where pd.payment_id = v_payment_id\r\n      and pd.estado <> 'anulado'\r\n  ) then\r\n\r\n    raise exception\r\n      'No se pueden modificar aplicaciones de un pago con distribuciones activas';\r\n\r\n  end if;\r\n\r\n\r\n  if tg_op = 'DELETE' then\r\n    return old;\r\n  end if;\r\n\r\n\r\n  return new;\r\n\r\nend;\r\n$function$\n"
+        },
+        {
+          "nombre": "validate_payment_allocation",
+          "esquema": "private",
+          "retorno": "trigger",
+          "permisos": null,
+          "argumentos": "",
+          "definicion": "CREATE OR REPLACE FUNCTION private.validate_payment_allocation()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\ndeclare\r\n  v_payment_amount numeric(18,2);\r\n  v_payment_currency varchar(3);\r\n  v_payment_case uuid;\r\n\r\n  v_installment_amount numeric(18,2);\r\n  v_installment_status public.installment_status;\r\n\r\n  v_agreement_currency varchar(3);\r\n  v_agreement_case uuid;\r\n\r\n  v_payment_allocated numeric(18,2);\r\n  v_installment_allocated numeric(18,2);\r\nbegin\r\n\r\n  select\r\n    p.monto,\r\n    p.moneda,\r\n    p.case_id\r\n  into\r\n    v_payment_amount,\r\n    v_payment_currency,\r\n    v_payment_case\r\n  from public.payments p\r\n  where p.id = new.payment_id\r\n    and p.firm_id = new.firm_id\r\n    and p.estado = 'registrado'::public.payment_status;\r\n\r\n\r\n  if v_payment_amount is null then\r\n    raise exception\r\n      'Pago registrado no encontrado';\r\n  end if;\r\n\r\n\r\n  select\r\n    fi.monto,\r\n    fi.estado,\r\n    fa.moneda,\r\n    fa.case_id\r\n  into\r\n    v_installment_amount,\r\n    v_installment_status,\r\n    v_agreement_currency,\r\n    v_agreement_case\r\n  from public.fee_installments fi\r\n  join public.fee_agreements fa\r\n    on fa.id = fi.agreement_id\r\n   and fa.firm_id = fi.firm_id\r\n  where fi.id = new.installment_id\r\n    and fi.firm_id = new.firm_id;\r\n\r\n\r\n  if v_installment_amount is null then\r\n    raise exception\r\n      'Cuota no encontrada';\r\n  end if;\r\n\r\n\r\n  if v_installment_status = 'cancelado'::public.installment_status then\r\n    raise exception\r\n      'No se puede aplicar un pago a una cuota cancelada';\r\n  end if;\r\n\r\n\r\n  if v_payment_case is distinct from v_agreement_case then\r\n    raise exception\r\n      'El pago y la cuota pertenecen a expedientes distintos';\r\n  end if;\r\n\r\n\r\n  if v_payment_currency is distinct from v_agreement_currency then\r\n    raise exception\r\n      'La moneda del pago no coincide con la del contrato';\r\n  end if;\r\n\r\n\r\n  select coalesce(sum(pa.monto), 0)\r\n  into v_payment_allocated\r\n  from public.payment_allocations pa\r\n  where pa.payment_id = new.payment_id\r\n    and pa.id <> new.id;\r\n\r\n\r\n  if v_payment_allocated + new.monto > v_payment_amount then\r\n    raise exception\r\n      'Las aplicaciones superan el monto del pago';\r\n  end if;\r\n\r\n\r\n  select coalesce(sum(pa.monto), 0)\r\n  into v_installment_allocated\r\n  from public.payment_allocations pa\r\n  where pa.installment_id = new.installment_id\r\n    and pa.id <> new.id;\r\n\r\n\r\n  if v_installment_allocated + new.monto > v_installment_amount then\r\n    raise exception\r\n      'La cuota recibiría más dinero que su monto';\r\n  end if;\r\n\r\n\r\n  return new;\r\n\r\nend;\r\n$function$\n"
+        },
+        {
+          "nombre": "void_payment",
+          "esquema": "public",
+          "retorno": "void",
+          "permisos": [
+            "postgres=X/postgres",
+            "anon=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "argumentos": "p_payment_id uuid, p_reason text",
+          "definicion": "CREATE OR REPLACE FUNCTION public.void_payment(p_payment_id uuid, p_reason text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\ndeclare\r\n  v_firm_id uuid;\r\n  v_status public.payment_status;\r\nbegin\r\n\r\n  select\r\n    p.firm_id,\r\n    p.estado\r\n  into\r\n    v_firm_id,\r\n    v_status\r\n  from public.payments p\r\n  where p.id = p_payment_id;\r\n\r\n\r\n  if v_firm_id is null then\r\n    raise exception\r\n      'Pago no encontrado';\r\n  end if;\r\n\r\n\r\n  if not private.can_manage_finance(v_firm_id) then\r\n    raise exception\r\n      'No tienes permisos financieros';\r\n  end if;\r\n\r\n\r\n  if v_status = 'anulado' then\r\n    raise exception\r\n      'El pago ya está anulado';\r\n  end if;\r\n\r\n\r\n  if trim(coalesce(p_reason, '')) = '' then\r\n    raise exception\r\n      'Debes indicar el motivo de anulación';\r\n  end if;\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Anular distribuciones existentes\r\n  -- ----------------------------------------------------------\r\n\r\n  update public.payment_distributions\r\n  set\r\n    estado = 'anulado',\r\n    updated_at = now()\r\n  where payment_id = p_payment_id\r\n    and estado <> 'anulado';\r\n\r\n\r\n  -- ----------------------------------------------------------\r\n  -- Anular pago\r\n  -- ----------------------------------------------------------\r\n\r\n  update public.payments\r\n  set\r\n    estado = 'anulado',\r\n    anulado_por = auth.uid(),\r\n    anulado_at = now(),\r\n    observaciones =\r\n      concat_ws(\r\n        E'\\n',\r\n        observaciones,\r\n        'ANULACIÓN: ' || trim(p_reason)\r\n      ),\r\n    updated_at = now()\r\n  where id = p_payment_id;\r\n\r\nend;\r\n$function$\n"
+        }
+      ],
+      "politicas": [
+        {
+          "cmd": "DELETE",
+          "qual": "((creado_por = ( SELECT auth.uid() AS uid)) OR ( SELECT private.has_firm_role(agenda_events.firm_id, ARRAY['admin'::firm_role]) AS has_firm_role))",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "agenda_events",
+          "permissive": "PERMISSIVE",
+          "policyname": "agenda_events_delete_access",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "agenda_events",
+          "permissive": "PERMISSIVE",
+          "policyname": "agenda_events_insert_staff",
+          "schemaname": "public",
+          "with_check": "(( SELECT private.has_firm_role(agenda_events.firm_id, ARRAY['admin'::firm_role, 'finanzas'::firm_role, 'asociado_senior'::firm_role, 'abogado'::firm_role]) AS has_firm_role) AND (creado_por = ( SELECT auth.uid() AS uid)) AND ((case_id IS NULL) OR ( SELECT private.can_access_case(agenda_events.firm_id, agenda_events.case_id) AS can_access_case) OR ( SELECT private.has_firm_role(agenda_events.firm_id, ARRAY['admin'::firm_role, 'asociado_senior'::firm_role]) AS has_firm_role)))"
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "( SELECT private.can_access_agenda_event(agenda_events.firm_id, agenda_events.case_id, agenda_events.assigned_membership_id, agenda_events.creado_por) AS can_access_agenda_event)",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "agenda_events",
+          "permissive": "PERMISSIVE",
+          "policyname": "agenda_events_select_access",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "UPDATE",
+          "qual": "private.can_access_agenda_event(firm_id, case_id, assigned_membership_id, creado_por)",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "agenda_events",
+          "permissive": "PERMISSIVE",
+          "policyname": "agenda_events_update",
+          "schemaname": "public",
+          "with_check": "(private.can_access_agenda_event(firm_id, case_id, assigned_membership_id, creado_por) AND ((case_id IS NULL) OR private.can_access_case(firm_id, case_id) OR private.has_firm_role(firm_id, ARRAY['admin'::firm_role, 'asociado_senior'::firm_role])))"
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "private.has_firm_role(firm_id, ARRAY['admin'::firm_role])",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "audit_logs",
+          "permissive": "PERMISSIVE",
+          "policyname": "audit_logs_select_admin",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "(private.has_firm_role(firm_id, ARRAY['finanzas'::firm_role]) AND (entidad = ANY (ARRAY['fee_agreements'::text, 'fee_installments'::text, 'payments'::text, 'payment_allocations'::text, 'case_expenses'::text, 'compensation_schemes'::text, 'compensation_rules'::text, 'payment_distributions'::text])))",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "audit_logs",
+          "permissive": "PERMISSIVE",
+          "policyname": "audit_logs_select_finance",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "DELETE",
+          "qual": "( SELECT private.has_firm_role(cases.firm_id, ARRAY['admin'::firm_role]) AS has_firm_role)",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "cases",
+          "permissive": "PERMISSIVE",
+          "policyname": "cases_delete_admin",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "cases",
+          "permissive": "PERMISSIVE",
+          "policyname": "cases_insert_staff",
+          "schemaname": "public",
+          "with_check": "(( SELECT private.has_firm_role(cases.firm_id, ARRAY['admin'::firm_role, 'asociado_senior'::firm_role, 'abogado'::firm_role]) AS has_firm_role) AND ((creado_por IS NULL) OR (creado_por = ( SELECT auth.uid() AS uid))))"
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "(( SELECT private.has_firm_role(cases.firm_id, ARRAY['admin'::firm_role, 'finanzas'::firm_role, 'asociado_senior'::firm_role]) AS has_firm_role) OR ( SELECT private.can_access_case(cases.firm_id, cases.id) AS can_access_case))",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "cases",
+          "permissive": "PERMISSIVE",
+          "policyname": "cases_select_access",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "private.is_case_client(firm_id, id)",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "cases",
+          "permissive": "PERMISSIVE",
+          "policyname": "cases_select_client_portal",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "UPDATE",
+          "qual": "(( SELECT private.has_firm_role(cases.firm_id, ARRAY['admin'::firm_role, 'asociado_senior'::firm_role]) AS has_firm_role) OR ( SELECT private.can_access_case(cases.firm_id, cases.id) AS can_access_case))",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "cases",
+          "permissive": "PERMISSIVE",
+          "policyname": "cases_update_staff",
+          "schemaname": "public",
+          "with_check": "(( SELECT private.has_firm_role(cases.firm_id, ARRAY['admin'::firm_role, 'asociado_senior'::firm_role]) AS has_firm_role) OR ( SELECT private.can_access_case(cases.firm_id, cases.id) AS can_access_case))"
+        },
+        {
+          "cmd": "DELETE",
+          "qual": "( SELECT private.has_firm_role(clients.firm_id, ARRAY['admin'::firm_role]) AS has_firm_role)",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "clients",
+          "permissive": "PERMISSIVE",
+          "policyname": "clients_delete_admin",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "clients",
+          "permissive": "PERMISSIVE",
+          "policyname": "clients_insert_staff",
+          "schemaname": "public",
+          "with_check": "(( SELECT private.has_firm_role(clients.firm_id, ARRAY['admin'::firm_role, 'asociado_senior'::firm_role, 'abogado'::firm_role]) AS has_firm_role) AND ((creado_por IS NULL) OR (creado_por = ( SELECT auth.uid() AS uid))))"
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "((portal_user_id = auth.uid()) AND private.firm_is_operational(firm_id) AND private.is_firm_member(firm_id))",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "clients",
+          "permissive": "PERMISSIVE",
+          "policyname": "clients_select_own_portal_record",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "( SELECT private.has_firm_role(clients.firm_id, ARRAY['admin'::firm_role, 'finanzas'::firm_role, 'asociado_senior'::firm_role, 'abogado'::firm_role]) AS has_firm_role)",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "clients",
+          "permissive": "PERMISSIVE",
+          "policyname": "clients_select_staff",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "UPDATE",
+          "qual": "( SELECT private.has_firm_role(clients.firm_id, ARRAY['admin'::firm_role, 'asociado_senior'::firm_role, 'abogado'::firm_role]) AS has_firm_role)",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "clients",
+          "permissive": "PERMISSIVE",
+          "policyname": "clients_update_staff",
+          "schemaname": "public",
+          "with_check": "( SELECT private.has_firm_role(clients.firm_id, ARRAY['admin'::firm_role, 'asociado_senior'::firm_role, 'abogado'::firm_role]) AS has_firm_role)"
+        },
+        {
+          "cmd": "DELETE",
+          "qual": "( SELECT private.has_firm_role(firm_memberships.firm_id, ARRAY['admin'::firm_role]) AS has_firm_role)",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "firm_memberships",
+          "permissive": "PERMISSIVE",
+          "policyname": "memberships_delete_admin",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "(user_id = auth.uid())",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "firm_memberships",
+          "permissive": "PERMISSIVE",
+          "policyname": "memberships_select_own",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "private.has_firm_role(firm_id, ARRAY['admin'::firm_role, 'finanzas'::firm_role, 'asociado_senior'::firm_role, 'abogado'::firm_role])",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "firm_memberships",
+          "permissive": "PERMISSIVE",
+          "policyname": "memberships_select_staff",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "UPDATE",
+          "qual": "( SELECT private.has_firm_role(firm_memberships.firm_id, ARRAY['admin'::firm_role]) AS has_firm_role)",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "firm_memberships",
+          "permissive": "PERMISSIVE",
+          "policyname": "memberships_update_admin",
+          "schemaname": "public",
+          "with_check": "( SELECT private.has_firm_role(firm_memberships.firm_id, ARRAY['admin'::firm_role]) AS has_firm_role)"
+        },
+        {
+          "cmd": "ALL",
+          "qual": "private.can_manage_finance(firm_id)",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "payment_allocations",
+          "permissive": "PERMISSIVE",
+          "policyname": "payment_allocations_finance_all",
+          "schemaname": "public",
+          "with_check": "private.can_manage_finance(firm_id)"
+        },
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "payments",
+          "permissive": "PERMISSIVE",
+          "policyname": "payments_insert_finance",
+          "schemaname": "public",
+          "with_check": "(private.can_manage_finance(firm_id) AND (registrado_por = auth.uid()))"
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "private.can_manage_finance(firm_id)",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "payments",
+          "permissive": "PERMISSIVE",
+          "policyname": "payments_select_finance",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "UPDATE",
+          "qual": "private.can_manage_finance(firm_id)",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "payments",
+          "permissive": "PERMISSIVE",
+          "policyname": "payments_update_finance",
+          "schemaname": "public",
+          "with_check": "private.can_manage_finance(firm_id)"
+        }
+      ]
+    }
+  }
+]

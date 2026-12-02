@@ -1,0 +1,59 @@
+
+> crm-legal-frontend@0.1.0 build
+> next build
+
+▲ Next.js 16.1.6 (Turbopack)
+- Environments: .env
+
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+  Creating an optimized production build ...
+(node:15724) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:5288) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:6184) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✓ Compiled successfully in 7.4s
+  Running TypeScript ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/23) ...
+  Generating static pages using 11 workers (5/23) 
+  Generating static pages using 11 workers (11/23) 
+  Generating static pages using 11 workers (17/23) 
+✓ Generating static pages using 11 workers (23/23) in 498.3ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /accept-invitation
+├ ƒ /api/asistente
+├ ƒ /api/firma
+├ ○ /asistente
+├ ƒ /dashboard
+├ ƒ /dashboard/agenda
+├ ƒ /dashboard/auditoria
+├ ƒ /dashboard/casos
+├ ƒ /dashboard/casos/[id]
+├ ƒ /dashboard/casos/papelera
+├ ƒ /dashboard/clientes
+├ ƒ /dashboard/clientes/[id]
+├ ƒ /dashboard/configuracion
+├ ƒ /dashboard/equipo
+├ ƒ /dashboard/equipo/[id]
+├ ƒ /dashboard/finanzas
+├ ƒ /dashboard/perfil
+├ ƒ /dashboard/plantillas
+├ ƒ /dashboard/reportes
+├ ƒ /dashboard/repositorio
+├ ○ /forgot-password
+├ ○ /login
+├ ○ /reset-password
+└ ƒ /tarjeta/[abogado]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

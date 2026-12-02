@@ -1,63 +1,26 @@
 import { browserContext } from "../backend/browser";
 import { check, message } from "../backend/context";
-import { list, one, insert, update, remove } from "../backend/data";
+import { list, one, remove } from "../backend/data";
 import {
   mapClient,
   mapCase,
-  mappedFields,
-  clientFields,
 } from "../backend/mappers";
 import type { Cliente } from "@/domain/entities/Cliente";
 import type { Expediente } from "@/domain/entities/Expediente";
-export interface DatosNuevoCliente {
-  /* Auth */
-  email: string;
+import { CLIENTES_POR_PAGINA, normalizarBusqueda, rangoPagina } from "@/domain/validation/paginacion";
 
-  nombres: string;
-  apellidoPaterno: string;
-  apellidoMaterno?: string;
-  telefono: string;
-
-  ci?: string;
-  expedido?: string;
-  nacionalidad?: string;
-  fechaNacimiento?: string;
-  estadoCivil?: string;
-  profesion?: string;
-  direccion?: string;
-
-  /** Nombre o descripción de quien refirió al cliente. */
-  referidoPor?: string;
-  /** Teléfono, email u otro dato de contacto del referidor. */
-  contactoReferidor?: string;
-
-  etapaComercial?: "potencial" | "activo";
-  tipoCliente?: "persona" | "empresa";
-  nombreEmpresa?: string | null;
-  representanteLegal?: string | null;
-  areaEspecialidad?: string | null;
-
-  telefonoLaboral?: string;
-  direccionOficina?: string;
-}
-
-export async function crearCliente(
-  datos: DatosNuevoCliente,
-): Promise<{ success: boolean; data?: Cliente; error?: string }> {
-  try {
-    const { db, ctx } = await browserContext();
-    if (datos.areaEspecialidad)
-      throw new Error(
-        "El esquema actual no incluye el campo área de especialidad del cliente.",
-      );
-    const row = await insert(db, ctx, "clients", {
-      ...mappedFields(datos, clientFields),
-      creado_por: ctx.userId,
-    });
-    return { success: true, data: mapClient(row) };
-  } catch (e) {
-    return { success: false, error: message(e) };
+export async function obtenerPaginaClientes(pagina: number, busqueda = '') {
+  const { desde, hasta } = rangoPagina(pagina);
+  const { db, ctx } = await browserContext();
+  let query = db.from('clients').select('*', { count: 'exact' }).eq('firm_id', ctx.firmId);
+  const terminos = normalizarBusqueda(busqueda).split(/\s+/).filter(Boolean);
+  for (const termino of terminos) {
+    query = query.or(['nombres', 'apellido_paterno', 'apellido_materno', 'nombre_empresa', 'email', 'telefono']
+      .map((campo) => `${campo}.ilike.%${termino}%`).join(','));
   }
+  const { data, error, count } = await query.order('created_at', { ascending: false }).order('id').range(desde, hasta);
+  check(error);
+  return { clientes: (data ?? []).map(mapClient), total: count ?? 0, porPagina: CLIENTES_POR_PAGINA };
 }
 export async function obtenerClientes(): Promise<Cliente[]> {
   const { db, ctx } = await browserContext();
@@ -74,18 +37,6 @@ export async function obtenerExpedientesPorCliente(
   return (await list(db, ctx, "cases"))
     .filter((r) => r.client_id === clienteId)
     .map(mapCase);
-}
-export async function actualizarCliente(
-  id: string,
-  datos: Partial<Cliente>,
-): Promise<boolean> {
-  const { db, ctx } = await browserContext();
-  if (datos.areaEspecialidad || datos.nit || datos.abogadoContacto)
-    throw new Error(
-      "La base actual no tiene campos para área de especialidad, NIT o abogado de contacto.",
-    );
-  await update(db, ctx, "clients", id, mappedFields(datos, clientFields));
-  return true;
 }
 export async function eliminarCliente(
   id: string,
