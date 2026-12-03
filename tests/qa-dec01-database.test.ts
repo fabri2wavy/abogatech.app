@@ -151,3 +151,46 @@ test('Agenda SQL (#10 y U13): audita INSERT/UPDATE/DELETE y agrega ubicación/re
     await db.close();
   }
 });
+
+test('Finanzas SQL (202612030001): permite crear múltiples contratos en la misma firma sin colisión de esquema', async () => {
+  const db = new PGlite();
+  const sql = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  try {
+    await db.exec(sql('./fixtures/schema.sql'));
+    await db.exec(sql('../supabase/migrations/202610090001_frontend_adapters.sql'));
+    await db.exec(sql('../supabase/migrations/202612030001_fix_app_create_agreement_scheme_name.sql'));
+    await db.exec("INSERT INTO plans(code,nombre,trial_days) VALUES('corporate','Prueba',30)");
+
+    const admin = randomUUID();
+    await db.query('INSERT INTO auth.users(id,email) VALUES($1,$2)', [admin, `${admin}@local.invalid`]);
+
+    const login = async (id: string) => {
+      await db.exec('RESET ROLE');
+      await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)", [id]);
+      await db.exec('SET ROLE authenticated');
+    };
+
+    await login(admin);
+    const firm = (await db.query<{ id: string }>("SELECT create_firm('Firma MultiContrato','multi-contrato-qa') AS id")).rows[0].id;
+    const membership = (await db.query<{ id: string }>("SELECT id FROM firm_memberships WHERE firm_id=$1 AND user_id=$2", [firm, admin])).rows[0].id;
+    const client = (await db.query<{ id: string }>("INSERT INTO clients(firm_id,nombres,creado_por) VALUES($1,'Cliente Demo',$2) RETURNING id", [firm, admin])).rows[0].id;
+    const case1 = (await db.query<{ id: string }>("INSERT INTO cases(firm_id,client_id,numero_caso,titulo,materia,creado_por) VALUES($1,$2,'EXP-01','Caso 1','Civil',$3) RETURNING id", [firm, client, admin])).rows[0].id;
+    const case2 = (await db.query<{ id: string }>("INSERT INTO cases(firm_id,client_id,numero_caso,titulo,materia,creado_por) VALUES($1,$2,'EXP-02','Caso 2','Laboral',$3) RETURNING id", [firm, client, admin])).rows[0].id;
+    await db.query("INSERT INTO case_members(firm_id,case_id,membership_id,role,activo) VALUES($1,$2,$3,'responsable',true),($1,$4,$3,'responsable',true)", [firm, case1, membership, case2]);
+
+    const r1 = (await db.query<{ res: { agreement: { id: string; compensation_scheme_id: string } } }>(
+      'SELECT app_create_agreement($1,$2,$3) AS res',
+      [firm, { expedienteId: case1, montoTotal: 1000, moneda: 'BS', porcentajeFondo: 0 }, [{ descripcion: 'Única', monto: 1000, estado: 'pendiente', tipoVencimiento: 'fecha', fechaVencimiento: '2026-12-15' }]],
+    )).rows[0].res;
+    const r2 = (await db.query<{ res: { agreement: { id: string; compensation_scheme_id: string } } }>(
+      'SELECT app_create_agreement($1,$2,$3) AS res',
+      [firm, { expedienteId: case2, montoTotal: 2000, moneda: 'BS', porcentajeFondo: 0 }, [{ descripcion: 'Única', monto: 2000, estado: 'pendiente', tipoVencimiento: 'fecha', fechaVencimiento: '2026-12-20' }]],
+    )).rows[0].res;
+
+    assert.ok(r1.agreement.id);
+    assert.ok(r2.agreement.id);
+    assert.notEqual(r1.agreement.compensation_scheme_id, r2.agreement.compensation_scheme_id);
+  } finally {
+    await db.close();
+  }
+});

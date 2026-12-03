@@ -11,6 +11,14 @@ import { obtenerUsuarioActualId } from "@/infrastructure/repositories/authReposi
 import CrearInformeModal from "./CrearInformeModal";
 import { ToastContainer, useToasts } from "@/components/ui/Toast";
 
+function formatearPeriodo(mesAnio: string): string {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(mesAnio);
+  if (!match) return mesAnio;
+  const d = new Date(Number(match[1]), Number(match[2]) - 1, 1);
+  const label = d.toLocaleDateString("es-BO", { month: "long", year: "numeric" });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 /* ── Props ─────────────────────────────────────────────────── */
 interface InformesAvanceTabProps {
   expedienteId: string;
@@ -140,7 +148,7 @@ export default function InformesAvanceTab({ expedienteId, soloLectura = false }:
               <div className="flex items-center justify-between mb-3">
                 <span className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 text-xs font-semibold px-2.5 py-1 rounded">
                   <CalendarDays className="w-3 h-3" />
-                  {informe.mesAnio}
+                  {formatearPeriodo(informe.mesAnio)}
                 </span>
                 {informe.createdAt && (
                   <span className="text-[10px] text-gray-400">

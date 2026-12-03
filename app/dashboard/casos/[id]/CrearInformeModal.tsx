@@ -16,13 +16,22 @@ interface CrearInformeModalProps {
 const inp =
   "w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-gray-50/50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all duration-150";
 
-function generarMesesRecientes(cantidad: number): string[] {
-  const meses: string[] = [];
+interface OpcionMes {
+  value: string;
+  label: string;
+}
+
+function generarMesesRecientes(cantidad: number): OpcionMes[] {
+  const meses: OpcionMes[] = [];
   const ahora = new Date();
   for (let i = 0; i < cantidad; i++) {
     const d = new Date(ahora.getFullYear(), ahora.getMonth() - i, 1);
     const label = d.toLocaleDateString("es-BO", { month: "long", year: "numeric" });
-    meses.push(label.charAt(0).toUpperCase() + label.slice(1));
+    const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    meses.push({
+      value,
+      label: label.charAt(0).toUpperCase() + label.slice(1),
+    });
   }
   return meses;
 }
@@ -93,9 +102,10 @@ export default function CrearInformeModal({
           </button>
         </div>
 
-        {/* ── Body con Scroll Interno ── */}
+        {/* ── Form con Body Scrolleable + Footer Fijo ── */}
+        <form id="informe-form" noValidate onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
         <div className="flex-1 overflow-y-auto px-8 py-6">
-          <form id="informe-form" noValidate onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-4">
             {error && <p role="alert">{error}</p>}
             {/* Mes / Año */}
             <div>
@@ -111,7 +121,7 @@ export default function CrearInformeModal({
               >
                 <option value="">Seleccione el período...</option>
                 {mesesDisponibles.map((m) => (
-                  <option key={m} value={m}>{m}</option>
+                  <option key={m.value} value={m.value}>{m.label}</option>
                 ))}
               </select>
             </div>
@@ -174,7 +184,7 @@ export default function CrearInformeModal({
                 />
               </div>
             </div>
-          </form>
+          </div>
         </div>
 
         {/* ── Footer Fijo ── */}
@@ -189,7 +199,6 @@ export default function CrearInformeModal({
           </button>
           <button
             type="submit"
-            form="informe-form"
             disabled={isSubmitting || !mesAnio.trim()}
             className="inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-bold text-white bg-blue-600 rounded-xl shadow-md hover:bg-blue-700 hover:shadow-lg transition-all disabled:opacity-60 min-w-[180px]"
           >
@@ -206,6 +215,7 @@ export default function CrearInformeModal({
             )}
           </button>
         </div>
+        </form>
       </div>
     </div>,
     document.body
